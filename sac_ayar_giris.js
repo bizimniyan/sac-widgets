@@ -621,6 +621,13 @@
                         clauses.push(`Date ge '${q(b.BUD_START)}' and Date le '${q(b.BUD_END)}'`);
                     }
                 }
+                // satır/sütundaki boyutun nitelik filtresi sorguya da yazılır; yoksa tüm üyelerin verisi çekilir
+                allowed.forEach((set, b) => {
+                    if (!used.has(b) || p.filters.has(b) || (b === "Date" && dateList)) return;
+                    const list = Array.from(set).sort();
+                    if (noHash.has(b) && b !== "Version") clauses.push(`${b} ge '${q(list[0])}' and ${b} le '${q(list[list.length - 1])}'`);
+                    else if (list.length <= 150) clauses.push(orEq(b, list));
+                });
                 const filter = clauses.join(" and ");
 
                 const dims = Array.from(new Set(items.map(d => d.base)));
@@ -1314,6 +1321,9 @@
             this._saving = true;
             this._syncSave();
             let step = "kayıtlar hazırlanıyor";
+            const times = [];
+            let t0 = Date.now();
+            const lap = (name) => { times.push(`${name} ${((Date.now() - t0) / 1000).toFixed(1)}`); t0 = Date.now(); };
             try {
                 const dataP = this._mergeOther(this._records());
                 dataP.catch(() => {});
@@ -1324,19 +1334,23 @@
                 step = "job";
                 const job = await this._post(`models/${encodeURIComponent(this._pid)}/factData`, { JobSettings: { importMethod: "Update", executeWithFailedRows: false, ignoreAdditionalColumns: true } }, csrf);
                 if (!job.jobID) throw new Error("jobID dönmedi");
+                lap("csrf+job");
                 step = "mevcut değerler";
                 const data = await dataP;
+                lap("mevcut değerler");
                 step = "veri";
                 for (const part of chunks(data, 1000)) {
                     const r = await this._post(`jobs/${job.jobID}`, { Data: part }, csrf);
                     if (r.failedNumberRows > 0) throw new Error(`${r.failedNumberRows} satır reddedildi: ${JSON.stringify((r.failedRows || [])[0] || "").slice(0, 300)}`);
                 }
+                lap("veri gönderme");
                 step = "doğrulama";
                 const val = await this._post(`jobs/${job.jobID}/validate`, {}, csrf);
                 if (val.failedNumberRows > 0) {
                     const inv = await this._job(`jobs/${job.jobID}/invalidRows`).catch(() => ({}));
                     throw new Error(`${val.failedNumberRows} satır geçersiz: ${JSON.stringify((inv.failedRows || inv.value || [inv])[0] || "").slice(0, 300)}`);
                 }
+                lap("doğrulama");
                 step = "yazma";
                 await this._post(`jobs/${job.jobID}/run`, {}, csrf);
                 let status = "PROCESSING";
@@ -1346,6 +1360,8 @@
                     if (/FAIL|ERROR|CANCEL/i.test(status)) throw new Error(`job ${status}`);
                 }
                 if (status !== "COMPLETED") throw new Error(`job bitmedi (${status})`);
+                lap("yazma");
+                this._statusEl.title = "Kayıt süresi (sn): " + times.join(" · ");
                 this._saving = false;
                 this._afterSave();
                 this._flash = `Kaydedildi: ${nf.format(data.length)} kayıt`;

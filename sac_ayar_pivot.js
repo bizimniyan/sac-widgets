@@ -11,7 +11,7 @@
     const ROW_MAX = 20000;
     const SEL_N = 20;
     const SEL_KEYS = Array.from({ length: SEL_N }, (_, i) => "seldim" + (i + 1));
-    const BUILD = "045";
+    const BUILD = "046";
     const SRC = (document.currentScript || {}).src || "";
     const BASE = (SRC || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
     // tarayıcı bu dosyayı 10 dk önbellekte tutar: yayındaki sürüm okunur, önbellek tazelenir, fark varsa ekranda uyarı çıkar
@@ -456,11 +456,27 @@
             if (!pid || !dim) return "Builder panelinden ayar modeli ve ayar boyutu girin.";
             if (!key[0] || !key[1]) return "Script ile verilmesi bekleniyor: setKonum(story, sayfa)";
             const src = pid + SEP + dim;
+            const val = (r, a) => String(r[a] === undefined || r[a] === null ? "" : r[a]).trim();
             if (force || !this._cfgRows || this._cfgSrc !== src) {
-                this._cfgRows = await this._get(`${dim}Master`, {}, pid);
+                // ayar tarayıcıda saklanır: açılışta saklanan kullanılır, arkada tazelenir; değiştiyse yeniden yüklenir
+                const lsKey = "sacayarpivot:cfg:" + src;
+                const fresh = this._get(`${dim}Master`, {}, pid).then(rows => {
+                    const slim = rows.filter(r => val(r, ATTR.story));
+                    try { window.localStorage.setItem(lsKey, JSON.stringify(slim)); } catch (e) { /* kota */ }
+                    return slim;
+                });
+                let stored = null;
+                if (!force) { try { stored = JSON.parse(window.localStorage.getItem(lsKey)); } catch (e) { stored = null; } }
+                if (Array.isArray(stored)) {
+                    this._cfgRows = stored;
+                    fresh.then(rows => {
+                        if (this._cfgSrc !== src || JSON.stringify(rows) === JSON.stringify(stored)) return;
+                        this._cfgRows = rows;
+                        this._scheduleReload();
+                    }).catch(() => {});
+                } else this._cfgRows = await fresh;
                 this._cfgSrc = src;
             }
-            const val = (r, a) => String(r[a] === undefined || r[a] === null ? "" : r[a]).trim();
             const eq = (r, a, v) => val(r, a).toLocaleLowerCase("tr-TR") === v;
             const hits = this._cfgRows.filter(r => eq(r, ATTR.story, key[0]) && eq(r, ATTR.page, key[1])).sort((a, b) => cmpCode(String(a.ID), String(b.ID)));
             if (!hits.length) return `Ayar bulunamadı: ${dim} boyutunda story "${this.storyAdi}", sayfa "${this.sayfa}"`;
@@ -475,6 +491,17 @@
 
         // model adı verilmişse ProviderID'ye çevirir
         async _providerId(model) {
+            // model adı → ProviderID eşlemesi tarayıcıda saklanır
+            const lsKey = "sacayarpivot:prov:" + model;
+            let known = "";
+            try { known = window.localStorage.getItem(lsKey) || ""; } catch (e) { known = ""; }
+            if (known) return known;
+            const id = await this._providerFetch(model);
+            try { window.localStorage.setItem(lsKey, id); } catch (e) { /* kota */ }
+            return id;
+        }
+
+        async _providerFetch(model) {
             if (!this._providers) {
                 this._providers = fetch(`${window.location.origin}/api/v1/dataexport/administration/Namespaces(NamespaceID='sac')/Providers`, { credentials: "include", headers: { Accept: "application/json" } })
                     .then(r => r.ok ? r.json() : { value: [] }).then(d => d.value || []).catch(() => []);
@@ -549,12 +576,10 @@
                 this._fInit.add(key);
                 let v = d.def ? normVal(d.id, d.def) : "";
                 const auto = c.mode === "INPUT" && !cols.has(d.id);
-                if (!v && (auto || d.id === "Version")) {
-                    try {
-                        const ids = (await this._fMembers(d)).ids;
-                        // Version her zaman Actual ile açılır
-                        v = (d.id === "Version" && ids.find(id => id === "public.Actual")) || (auto && ids.find(id => id !== "#")) || "";
-                    } catch (e) { v = ""; }
+                // Version her zaman Actual ile açılır (üye okunmadan)
+                if (!v && d.id === "Version") v = "public.Actual";
+                if (!v && auto) {
+                    try { v = (await this._fMembers(d)).ids.find(id => id !== "#") || ""; } catch (e) { v = ""; }
                 }
                 if (v) this._fSel.set(d.id, { text: quoteId(v), vals: [v], all: 0, first: v });
             }
