@@ -6,20 +6,20 @@
     "vendor": "Custom",
     "license": "",
     "id": "com.custom.sacstorylist",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "icon": "",
     "webcomponents": [
         {
             "kind": "main",
             "tag": "custom-sac-story-list",
-            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist.js?v=103",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist.js?v=104",
             "integrity": "",
             "ignoreIntegrity": true
         },
         {
             "kind": "builder",
             "tag": "custom-sac-story-list-builder",
-            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist_builder.js?v=103",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist_builder.js?v=104",
             "integrity": "",
             "ignoreIntegrity": true
         }

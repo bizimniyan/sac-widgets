@@ -257,6 +257,9 @@
                 li.appendChild(arr);
                 this._markFolder(li, f.resourceId === this._active);
                 li.addEventListener("click", () => this._open(f.resourceId));
+                // üzerine gelince beyaz + koyu; ayrılınca seçili değilse griye döner
+                li.addEventListener("mouseenter", () => { li.style.background = this._bg; li.style.color = this._titleColor; });
+                li.addEventListener("mouseleave", () => this._markFolder(li, f.resourceId === this._active));
                 this._folderEls.set(f.resourceId, li);
                 left.appendChild(li);
             });
