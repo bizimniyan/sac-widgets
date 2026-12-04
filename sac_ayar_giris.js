@@ -639,9 +639,14 @@
                 });
 
                 const inData = (d) => Array.from(new Set(recs.map(r => r[d]).filter(v => v !== undefined && v !== null))).sort(cmpCode);
-                const colLists = p.cols.map(d => (p.filters.get(d.id) || (d.id === "Date" && dateList) || (allowed.has(d.id) ? Array.from(allowed.get(d.id)).sort(cmpCode) : inData(d.id))).filter(ok(d.id)));
+                // sıfır gizleme açıksa sütunlar veriden, değilse filtre değerleri ya da anaveriden
+                const colAll = (d) => p.filters.get(d.id) || (d.id === "Date" && dateList) || (allowed.has(d.id) ? Array.from(allowed.get(d.id)) : (this._ids.get(d.id) || []).filter(v => v !== "#")).sort(cmpCode);
+                const colLists = p.cols.map(d => {
+                    const all = p.zero ? [] : colAll(d).filter(ok(d.id));
+                    return all.length ? all : inData(d.id).filter(ok(d.id));
+                });
                 const emptyCol = p.cols.filter((d, i) => !colLists[i].length).map(d => d.id);
-                if (emptyCol.length) throw new Error(`Sütun değeri yok; filtre verin: ${emptyCol.join(", ")}`);
+                if (emptyCol.length) throw new Error(p.zero ? `Veri yok: ${emptyCol.join(", ")}` : `Sütun değeri yok; filtre verin: ${emptyCol.join(", ")}`);
                 if (colLists.reduce((n, l) => n * l.length, 1) > CELL_MAX) throw new Error("Sütun sayısı çok fazla; filtreyi daraltın.");
                 this._cols = product(colLists).map((vals, ci) => ({ ci, vals }));
                 const colIndex = new Map(this._cols.map(c => [c.vals.join(SEP), c.ci]));
