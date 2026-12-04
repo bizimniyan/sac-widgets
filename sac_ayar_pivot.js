@@ -6,7 +6,7 @@
     const NO_MASTER = new Set(["Date", "Version"]);
     const DIM_LABEL = { Date: "Dönem", Version: "Versiyon" };
     // ayar boyutundaki nitelik adları
-    const ATTR = { story: "Description", page: "T01", model: "T02", rows: "T03", cols: "T04", filters: "T05", mode: "T06", measures: "T07", measureSel: "T08", zero: "T09", inputControl: "T10", freeze: "T11" };
+    const ATTR = { story: "Description", page: "T01", model: "T02", rows: "T03", cols: "T04", filters: "T05", mode: "T06", measures: "T07", measureSel: "T08", zero: "T09", inputControl: "T10", freeze: "T11", selection: "T12" };
     const SEP = "\u0001";
     const ROW_MAX = 20000;
     const SEL_N = 20;
@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=035";
+        script.src = BASE + "sac_ayar_giris.js?v=036";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -439,7 +439,7 @@
             const first = (a) => (hits.map(r => val(r, a)).find(Boolean) || "");
             const model = first(ATTR.model);
             if (!model) return `Ayarda model boş (${ATTR.model}).`;
-            this._cfg = { model: await this._providerId(model), rows: all(ATTR.rows, ","), cols: all(ATTR.cols, ","), filters: all(ATTR.filters, ";"), measures: all(ATTR.measures, ","), measureSel: all(ATTR.measureSel, ","), mode: first(ATTR.mode).toUpperCase(), zero: !!first(ATTR.zero), freeze: parseInt(first(ATTR.freeze), 10) || 0, inputControl: splitList(all(ATTR.inputControl, ",")) };
+            this._cfg = { model: await this._providerId(model), rows: all(ATTR.rows, ","), cols: all(ATTR.cols, ","), filters: all(ATTR.filters, ";"), measures: all(ATTR.measures, ","), measureSel: all(ATTR.measureSel, ","), mode: first(ATTR.mode).toUpperCase(), zero: !!first(ATTR.zero), freeze: parseInt(first(ATTR.freeze), 10) || 0, selection: splitList(all(ATTR.selection, ",")), inputControl: splitList(all(ATTR.inputControl, ",")) };
             return "";
         }
 
@@ -481,7 +481,7 @@
                 if (vals.length) filters.set(dim, vals);
             });
             const fl = Array.from(filters.entries()).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-            const sig = JSON.stringify([pid, rows, cols, measures, fl, !!c.zero, c.freeze || 0, Array.from(this._colSel.entries()).map(([k, c]) => [k, c.clause]).sort()]);
+            const sig = JSON.stringify([pid, rows, cols, measures, fl, !!c.zero, c.freeze || 0, c.selection || [], Array.from(this._colSel.entries()).map(([k, c]) => [k, c.clause]).sort()]);
             return { pid, rows, cols, measures, filters, sig, zero: !!c.zero };
         }
 
@@ -534,6 +534,7 @@
             g.measures = p.measures.map(m => `${m.id}:${m.label}`).join(",");
             g.zeroSuppress = p.zero;
             g.freezeCols = this._cfg.freeze || 0;
+            g.selDims = (this._cfg.selection || []).join(",");
             return g._reload(!!force);
         }
 
@@ -564,7 +565,7 @@
             let filter = and(Array.from(p.filters.entries()).filter(([d]) => d.indexOf(".") < 0).map(([d, vals]) => orEq(d, vals)).join(" and "), p.zero ? nzF(Array.from(new Set(mIds))) : "");
             this._baseFilter = filter;
             this._mIds = Array.from(new Set(mIds));
-            const colDims = p.cols.filter(d => d.id !== "Date" && !d.attr);
+            const colDims = p.cols.filter(d => d.id !== "Date" && !d.attr && this._selOn(d));
             Array.from(this._colSel.keys()).forEach(k => { if (!colDims.some(d => d.id === k)) this._colSel.delete(k); });
             this._renderColBtns(colDims);
             filter = and(filter, Array.from(this._colSel.values()).map(c => c.clause).join(" and "));
@@ -1027,6 +1028,12 @@
             });
         }
 
+        // Selection (T12) listesindeki boyutlarda seçim kutusu çıkar
+        _selOn(d) {
+            const list = (this._cfg || {}).selection || [];
+            return list.indexOf(d.id) >= 0 || list.indexOf(d.base) >= 0;
+        }
+
         _buildHeader(i, d) {
             const el = document.createElement("div");
             el.innerHTML = `<div></div><div class="kod-f"><input type="text" placeholder="kod, 11*, alt-üst"><button title="Çoklu seçim">⋯</button></div>`;
@@ -1038,6 +1045,7 @@
             input.classList.toggle("on", this._sel.has(d.id));
             this._inputs.set(d.id, input);
             stopEvents(box);
+            if (!this._selOn(d)) box.style.display = "none";
             input.addEventListener("keydown", e => {
                 if (e.key === "Enter") this._setSel(d.id, input.value);
                 if (e.key === "Escape") { input.value = this._sel.get(d.id) || ""; input.blur(); }
