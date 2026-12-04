@@ -11,11 +11,11 @@
     const ROW_MAX = 20000;
     const SEL_N = 20;
     const SEL_KEYS = Array.from({ length: SEL_N }, (_, i) => "seldim" + (i + 1));
-    const BUILD = "042";
+    const BUILD = "043";
     const SRC = (document.currentScript || {}).src || "";
     const BASE = (SRC || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
     // tarayıcı bu dosyayı 10 dk önbellekte tutar: yayındaki sürüm okunur, önbellek tazelenir, fark varsa ekranda uyarı çıkar
-    const newer = !SRC ? Promise.resolve("") : fetch(SRC, { cache: "reload" }).then(r => r.text()).then(t => { const m = t.match(/const BUILD = "(d+)"/); return m && m[1] !== BUILD ? m[1] : ""; }).catch(() => "");
+    const newer = !SRC ? Promise.resolve("") : fetch(SRC, { cache: "reload" }).then(r => r.text()).then(t => { const m = t.match(/const BUILD = "(\d+)"/); return m && m[1] !== BUILD ? m[1] : ""; }).catch(() => "");
     let girisP = null;
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
