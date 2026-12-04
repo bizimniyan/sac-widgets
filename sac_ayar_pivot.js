@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=040";
+        script.src = BASE + "sac_ayar_giris.js?v=041";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -254,6 +254,7 @@
             .tabulator-row .tabulator-cell.tabulator-range-selected:not(.tabulator-range-only-cell-selected) { background-color: #E4E2FD !important; }
             /* sabit kolon seçim çerçevesini örtüyor; çerçeve hücrenin kendisine çizilir */
             .tabulator-row .tabulator-cell.tabulator-frozen.tabulator-range-only-cell-selected { box-shadow: inset 0 0 0 2px #0B00DC; }
+            .tabulator-row.row-total .tabulator-cell.tot-sel { background-color: #E4E2FD !important; box-shadow: inset 0 0 0 1px #0B00DC; }
             .tabulator .tabulator-header .tabulator-col.tabulator-range-highlight, .tabulator .tabulator-header .tabulator-col.tabulator-range-selected { background: #F1F0FE !important; color: inherit !important; }
             .tabulator-row .tabulator-cell.dash { color: #cfcfcf; font-weight: 400; }
             .tabulator-row .tabulator-cell.tot { font-weight: 600; color: #111111; }
@@ -329,6 +330,7 @@
             this._tableEl = shadowRoot.getElementById("table");
             // Tabulator 6.3.1: Enter editörsüz hücrede düzenleme açmaya çalışıp çöküyor
             this._tableEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("input,textarea,select")) e.stopPropagation(); }, true);
+            this._initTotSel();
             this._xlsBtn = shadowRoot.getElementById("xls");
             this._xlsBtn.addEventListener("click", () => this.exportExcel());
             this._mSel = shadowRoot.getElementById("mSel");
@@ -999,6 +1001,61 @@
             });
             if (!tests.length) return this._rows;
             return this._rows.filter(r => tests.every(([f, m]) => m(r[f])));
+        }
+
+        // Toplam satırı sabit olduğu için tablo seçimine girmez; kendi seçimi ve kopyası (tıkla, sürükle, Shift+tık, Ctrl+C)
+        _initTotSel() {
+            const cells = () => { const r = this._table && this._table.getRow("TOTAL"); return r ? r.getCells() : []; };
+            const indexOf = (e) => {
+                const el = e.target.closest && e.target.closest(".tabulator-cell");
+                return el && el.closest(".row-total") ? cells().findIndex(c => c.getElement() === el) : -1;
+            };
+            const paint = () => {
+                const s = this._totSel;
+                cells().forEach((c, i) => c.getElement().classList.toggle("tot-sel", !!s && i >= Math.min(s[0], s[1]) && i <= Math.max(s[0], s[1])));
+            };
+            this._tableEl.addEventListener("mousedown", (e) => {
+                const i = indexOf(e);
+                if (i < 0) {
+                    if (this._totSel) { this._totSel = null; paint(); }
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+                this._totSel = e.shiftKey && this._totSel ? [this._totSel[0], i] : [i, i];
+                this._totDrag = true;
+                paint();
+                const h = this._tableEl.querySelector(".tabulator-tableholder");
+                if (h) h.focus();
+            }, true);
+            this._tableEl.addEventListener("mouseover", (e) => {
+                if (!this._totDrag || !this._totSel) return;
+                const i = indexOf(e);
+                if (i < 0) return;
+                this._totSel = [this._totSel[0], i];
+                paint();
+            }, true);
+            window.addEventListener("mouseup", () => { this._totDrag = false; });
+            this._tableEl.addEventListener("keydown", (e) => {
+                if (!this._totSel || e.target.closest("input,textarea,select")) return;
+                if (e.key === "Escape") { this._totSel = null; paint(); return; }
+                if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "c") return;
+                e.preventDefault();
+                e.stopPropagation();
+                const s = this._totSel;
+                const text = cells().slice(Math.min(s[0], s[1]), Math.max(s[0], s[1]) + 1).map(c => { const v = c.getValue(); return typeof v === "number" ? numCopy(v) : textCopy(v); }).join("	");
+                const old = () => {
+                    const t = document.createElement("textarea");
+                    t.value = text;
+                    t.style.cssText = "position:fixed;left:-9999px;top:0";
+                    document.body.appendChild(t);
+                    t.select();
+                    document.execCommand("copy");
+                    t.remove();
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(old);
+                else old();
+            }, true);
         }
 
         _totalRow() {
