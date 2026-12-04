@@ -1,0 +1,105 @@
+{
+    "name": "SacStoryListWidget",
+    "description": "Bir klasordeki SAC story'lerini tiklanabilir link olarak listeler",
+    "newInstancePrefix": "SacStoryList",
+    "eula": "",
+    "vendor": "Custom",
+    "license": "",
+    "id": "com.custom.sacstorylist",
+    "version": "1.0.0",
+    "icon": "",
+    "webcomponents": [
+        {
+            "kind": "main",
+            "tag": "custom-sac-story-list",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist.js?v=100",
+            "integrity": "",
+            "ignoreIntegrity": true
+        },
+        {
+            "kind": "builder",
+            "tag": "custom-sac-story-list-builder",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist_builder.js?v=100",
+            "integrity": "",
+            "ignoreIntegrity": true
+        }
+    ],
+    "properties": {
+        "title": {
+            "type": "string",
+            "default": "Story'ler"
+        },
+        "repositoryUrl": {
+            "type": "string",
+            "default": ""
+        },
+        "sortBy": {
+            "type": "string",
+            "default": "none"
+        },
+        "textColor": {
+            "type": "string",
+            "default": "#0a6ed1"
+        },
+        "fontSize": {
+            "type": "integer",
+            "default": 14
+        },
+        "fontWeight": {
+            "type": "string",
+            "default": "normal"
+        },
+        "underline": {
+            "type": "boolean",
+            "default": false
+        },
+        "titleColor": {
+            "type": "string",
+            "default": "#1a1a1a"
+        },
+        "titleSize": {
+            "type": "integer",
+            "default": 16
+        },
+        "transparentBg": {
+            "type": "boolean",
+            "default": false
+        },
+        "backgroundColor": {
+            "type": "string",
+            "default": "#ffffff"
+        },
+        "hoverColor": {
+            "type": "string",
+            "default": "#f5f7fa"
+        },
+        "rowPadding": {
+            "type": "integer",
+            "default": 8
+        },
+        "showBorders": {
+            "type": "boolean",
+            "default": true
+        },
+        "showMeta": {
+            "type": "boolean",
+            "default": true
+        },
+        "showSearch": {
+            "type": "boolean",
+            "default": false
+        },
+        "openInNewTab": {
+            "type": "boolean",
+            "default": true
+        }
+    },
+    "methods": {
+        "refresh": {
+            "description": "Listeyi yeniden yukler",
+            "parameters": [],
+            "body": "this.refresh();"
+        }
+    },
+    "events": {}
+}
