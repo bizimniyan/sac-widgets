@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=037";
+        script.src = BASE + "sac_ayar_giris.js?v=038";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -484,8 +484,8 @@
                 const vals = String(this[SEL_KEYS[i]] || "").split(/[,;]/).map(v => normVal(dim, v)).filter(Boolean);
                 if (vals.length) filters.set(dim, vals);
             });
-            // Selection (T12): satır/sütunda olmayan boyutlarda kullanıcının seçtiği filtre
-            const used = new Set(rows.concat(cols).map(d => d.id));
+            // Selection (T12): sütundaki ya da satır/sütunda olmayan boyutlarda kullanıcının seçtiği filtre
+            const used = new Set(rows.map(d => d.id));
             const fDims = parseItems(c.selection).filter(d => !d.attr && !used.has(d.id));
             Array.from(this._fSel.keys()).forEach(k => { if (!fDims.some(d => d.id === k)) this._fSel.delete(k); });
             this._fSel.forEach((s, dim) => filters.set(dim, s.vals));
@@ -574,7 +574,8 @@
             let filter = and(Array.from(p.filters.entries()).filter(([d]) => d.indexOf(".") < 0).map(([d, vals]) => orEq(d, vals)).join(" and "), p.zero ? nzF(Array.from(new Set(mIds))) : "");
             this._baseFilter = filter;
             this._mIds = Array.from(new Set(mIds));
-            const colDims = p.cols.filter(d => d.id !== "Date" && !d.attr);
+            // sütun seçimi artık Selection (T12) düğmeleriyle yapılır
+            const colDims = [];
             Array.from(this._colSel.keys()).forEach(k => { if (!colDims.some(d => d.id === k)) this._colSel.delete(k); });
             this._renderColBtns(colDims);
             filter = and(filter, Array.from(this._colSel.values()).map(c => c.clause).join(" and "));
@@ -1228,15 +1229,19 @@
         // üyeler anaveriden, anaveri yoksa veriden
         async _openFPopup(d, btn) {
             const pid = (this._cfg || {}).model || "";
-            const key = pid + SEP + d.id;
+            // ayardaki filtreler üye listesini daraltır
+            const cf = parseFilters((this._cfg || {}).filters);
+            const af = Array.from(cf.entries()).filter(([k]) => k.indexOf(d.id + ".") === 0).map(([k, vals]) => orEq(k.slice(d.id.length + 1), vals)).join(" and ");
+            const own = cf.get(d.id);
+            const key = [pid, d.id, af, (own || []).join(",")].join(SEP);
             if (!this._fIds.has(key)) {
                 const text = btn.textContent;
                 btn.textContent = `${d.label}: yükleniyor…`;
                 try {
                     const rows = d.id === "Date"
-                        ? (await this._get("DateMaster", { $select: "DATE" })).filter(r => r.DATE).map(r => ({ ID: r.DATE }))
-                        : await this._get(`${d.id}Master`, { $select: "ID,Description" }).catch(() => this._get("FactDataAggregation", { $select: d.id }).then(rs => rs.map(r => ({ ID: r[d.id] }))));
-                    const ids = Array.from(new Set(rows.map(r => r.ID).filter(v => v !== undefined && v !== null && v !== "").map(String))).sort(cmpCode);
+                        ? (await this._get("DateMaster", af ? { $select: "DATE", $filter: af } : { $select: "DATE" })).filter(r => r.DATE).map(r => ({ ID: r.DATE }))
+                        : await this._get(`${d.id}Master`, af ? { $select: "ID,Description", $filter: af } : { $select: "ID,Description" }).catch(() => this._get("FactDataAggregation", { $select: d.id }).then(rs => rs.map(r => ({ ID: r[d.id] }))));
+                    const ids = Array.from(new Set(rows.map(r => r.ID).filter(v => v !== undefined && v !== null && v !== "").map(String))).filter(v => !own || own.indexOf(v) >= 0).sort(cmpCode);
                     this._fIds.set(key, { ids, desc: new Map(rows.filter(r => r.Description).map(r => [String(r.ID), r.Description])) });
                 } catch (e) {
                     this._setStatus(`${d.label} değerleri okunamadı: ${errText(e)}`, true);
