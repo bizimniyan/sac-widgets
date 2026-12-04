@@ -11,7 +11,7 @@
     const ROW_MAX = 20000;
     const SEL_N = 20;
     const SEL_KEYS = Array.from({ length: SEL_N }, (_, i) => "seldim" + (i + 1));
-    const BUILD = "044";
+    const BUILD = "045";
     const SRC = (document.currentScript || {}).src || "";
     const BASE = (SRC || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
     // tarayıcı bu dosyayı 10 dk önbellekte tutar: yayındaki sürüm okunur, önbellek tazelenir, fark varsa ekranda uyarı çıkar
@@ -213,11 +213,14 @@
             .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
             #title { flex: 0 0 auto; padding: 6px 6px 4px; font-size: 13px; font-weight: 700; color: #111111; }
             #title[hidden] { display: none; }
-            #rfr { margin-left: 6px; }
+            #rfr { margin-right: 6px; }
+            .wrap.input #rfr { display: none; }
             #ver { flex: 0 0 auto; margin-left: auto; padding: 0 6px; font-size: 9px; color: #c4c4c4; white-space: nowrap; }
             #ver.old { font-size: 11px; color: #bb0000; }
             .bar { flex: 0 0 auto; display: flex; align-items: center; }
             #status { flex: 1 1 auto; font-size: 11px; color: #9a9a9a; padding: 4px 6px; }
+            #status.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -2px; box-sizing: border-box; border: 2px solid #EAEAEA; border-top-color: #0B00DC; border-radius: 50%; animation: spin .8s linear infinite; }
+            @keyframes spin { to { transform: rotate(360deg); } }
             #mSel { flex: 0 0 auto; margin: 2px 0 2px 6px; font: 11px Lato, "72", Arial, sans-serif; padding: 1px 2px; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
             #mSel[hidden] { display: none; }
             #mSel:focus { outline: 1px solid #0B00DC; outline-offset: 0; border-color: #0B00DC; }
@@ -305,7 +308,7 @@
         </style>
         <div class="wrap">
             <div id="title" hidden></div>
-            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="rfr" class="cbtn" title="Ayarı ve veriyi yeniden oku">Yenile</button><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div><span id="ver"></span></div>
+            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="xls">Excel'e aktar</button><button id="rfr" class="cbtn" title="Ayarı ve veriyi yeniden oku">Yenile</button><span id="colSels"></span><div id="status">Yükleniyor…</div><span id="ver"></span></div>
             <div id="table"></div>
             <div id="pop" class="pop" hidden>
                 <div class="pop-h"><span id="popTitle"></span><button class="x" id="popClose" title="Kapat">×</button></div>
@@ -339,12 +342,7 @@
             // Tabulator 6.3.1: Enter editörsüz hücrede düzenleme açmaya çalışıp çöküyor
             this._tableEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("input,textarea,select")) e.stopPropagation(); }, true);
             this._initTotSel();
-            shadowRoot.getElementById("rfr").addEventListener("click", () => {
-                if (this.hasChanges() && !window.confirm("Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?")) return;
-                this._fIds.clear();
-                if (this._giris && this._giris._mem) this._giris._mem.clear();
-                this.refresh();
-            });
+            shadowRoot.getElementById("rfr").addEventListener("click", () => this._userRefresh());
             const ver = shadowRoot.getElementById("ver");
             ver.textContent = "v" + BUILD;
             newer.then(n => { if (n) { ver.textContent = `v${BUILD} eski · v${n} yayında: sayfayı yenileyin`; ver.classList.add("old"); } });
@@ -522,6 +520,19 @@
             return { pid, rows, cols, measures, filters, sig, zero: !!c.zero };
         }
 
+        // Yenile düğmesi: uyarı hemen yazılır, sonra ayar + anaveri + veri yeniden okunur
+        _userRefresh() {
+            if (this.hasChanges() && !window.confirm("Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?")) return;
+            const msg = "Veriler yeniden okunuyor…";
+            this._setStatus(msg);
+            if (this._giris) {
+                if (this._giris._mem) this._giris._mem.clear();
+                this._giris._setStatus(msg);
+            }
+            this._fIds.clear();
+            this.refresh();
+        }
+
         _fDims() {
             const c = this._cfg || {};
             const rows = new Set(parseItems(c.rows).map(d => d.id));
@@ -596,6 +607,7 @@
                 this._giris = document.createElement("custom-sac-ayar-giris");
                 this._giris.id = "giris";
                 this._giris.addEventListener("onSaved", () => this.dispatchEvent(new CustomEvent("onSaved")));
+                this._giris.addEventListener("refreshRequest", () => this._userRefresh());
                 this._wrapEl.appendChild(this._giris);
             }
             const g = this._giris;
@@ -1230,7 +1242,7 @@
 
         _setStatus(text, isError) {
             this._statusEl.textContent = text;
-            this._statusEl.className = isError ? "error" : "";
+            this._statusEl.className = isError ? "error" : /…$/.test(text) ? "busy" : "";
         }
 
         _updateStatus() {

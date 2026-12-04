@@ -214,6 +214,8 @@
             .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
             .bar { flex: 0 0 auto; display: flex; align-items: center; }
             #status { flex: 1 1 auto; font-size: 11px; color: #9a9a9a; padding: 4px 6px; }
+            #status.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -2px; box-sizing: border-box; border: 2px solid #EAEAEA; border-top-color: #0B00DC; border-radius: 50%; animation: spin .8s linear infinite; }
+            @keyframes spin { to { transform: rotate(360deg); } }
             #mSelWrap { flex: 0 0 auto; display: flex; }
             #mSelWrap[hidden] { display: none; }
             #mSel { margin: 2px 0 2px 6px; font: 11px Lato, "72", Arial, sans-serif; padding: 1px 2px; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
@@ -309,7 +311,7 @@
             .ced.txt { text-align: left; }
         </style>
         <div class="wrap">
-            <div class="bar"><button id="save" disabled>Kaydet</button><button id="xls">Excel'e aktar</button><div id="status">Yükleniyor…</div></div>
+            <div class="bar"><button id="save" disabled>Kaydet</button><button id="xls">Excel'e aktar</button><button id="rfr" class="cbtn" title="Ayarı ve veriyi yeniden oku">Yenile</button><div id="status">Yükleniyor…</div></div>
             <div id="table"></div>
             <div id="pop" class="pop" hidden>
                 <div class="pop-h"><span id="popTitle"></span><button class="x" id="popClose" title="Kapat">×</button></div>
@@ -355,6 +357,7 @@
             });
             this._pasteEl.addEventListener("keyup", back);
             this._xlsBtn = shadowRoot.getElementById("xls");
+            shadowRoot.getElementById("rfr").addEventListener("click", () => this.dispatchEvent(new CustomEvent("refreshRequest")));
             this._xlsBtn.addEventListener("click", () => this.exportExcel());
             this._saveBtn = shadowRoot.getElementById("save");
             this._saveBtn.addEventListener("click", () => this.save());
@@ -1409,7 +1412,7 @@
 
         _setStatus(text, isError) {
             this._statusEl.textContent = text;
-            this._statusEl.className = isError ? "error" : "";
+            this._statusEl.className = isError ? "error" : /…$/.test(text) ? "busy" : "";
         }
 
         _updateStatus() {
