@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=032";
+        script.src = BASE + "sac_ayar_giris.js?v=033";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -1010,6 +1010,13 @@
                 rowFormatter: (row) => { if (row.getData()._total) row.getElement().classList.add("row-total"); }
             });
             this._table.on("tableBuilt", () => this._loadVisible());
+            // hücreye tıklayınca tablo odak alırken sayfa kaymasın
+            this._table.on("tableBuilt", () => {
+                const h = this._tableEl.querySelector(".tabulator-tableholder");
+                if (!h) return;
+                const f = h.focus.bind(h);
+                h.focus = (o) => f(Object.assign({ preventScroll: true }, o));
+            });
             this._table.on("scrollVertical", () => {
                 if (this._scrollTimer) return;
                 this._scrollTimer = setTimeout(() => { this._scrollTimer = null; this._loadVisible(); }, 100);

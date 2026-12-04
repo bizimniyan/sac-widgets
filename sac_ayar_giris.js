@@ -898,6 +898,13 @@
                 placeholder: "Seçime uyan satır yok",
                 rowFormatter: (row) => { if (row.getData()._total) row.getElement().classList.add("row-total"); }
             });
+            // hücreye tıklayınca tablo odak alırken sayfa kaymasın
+            this._table.on("tableBuilt", () => {
+                const h = this._tableEl.querySelector(".tabulator-tableholder");
+                if (!h) return;
+                const f = h.focus.bind(h);
+                h.focus = (o) => f(Object.assign({ preventScroll: true }, o));
+            });
         }
 
         _buildHeader(i, d) {
