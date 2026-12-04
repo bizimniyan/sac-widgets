@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=038";
+        script.src = BASE + "sac_ayar_giris.js?v=039";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -522,6 +522,9 @@
         async _showInput(p, force, seq) {
             this._token++;
             if (this._abort) this._abort.abort();
+            // giriş modunda da üstteki seçim düğmeleri üye okur
+            this._abort = null;
+            this._pid = p.pid;
             this._loadSig = null;
             this._destroyTable();
             try { await loadGiris(); } catch (e) {
