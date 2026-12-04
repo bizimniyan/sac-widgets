@@ -11,12 +11,17 @@
     const ROW_MAX = 20000;
     const SEL_N = 20;
     const SEL_KEYS = Array.from({ length: SEL_N }, (_, i) => "seldim" + (i + 1));
-    const BASE = ((document.currentScript || {}).src || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
+    const BUILD = "042";
+    const SRC = (document.currentScript || {}).src || "";
+    const BASE = (SRC || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
+    // tarayıcı bu dosyayı 10 dk önbellekte tutar: yayındaki sürüm okunur, önbellek tazelenir, fark varsa ekranda uyarı çıkar
+    const newer = !SRC ? Promise.resolve("") : fetch(SRC, { cache: "reload" }).then(r => r.text()).then(t => { const m = t.match(/const BUILD = "(d+)"/); return m && m[1] !== BUILD ? m[1] : ""; }).catch(() => "");
     let girisP = null;
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=041";
+        // dakikada bir değişen adres: giriş dosyası önbellekten eski gelmez
+        script.src = BASE + "sac_ayar_giris.js?t=" + Math.floor(Date.now() / 60000);
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -208,6 +213,8 @@
             .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
             #title { flex: 0 0 auto; padding: 6px 6px 4px; font-size: 13px; font-weight: 700; color: #111111; }
             #title[hidden] { display: none; }
+            #ver { flex: 0 0 auto; margin-left: auto; padding: 0 6px; font-size: 9px; color: #c4c4c4; white-space: nowrap; }
+            #ver.old { font-size: 11px; color: #bb0000; }
             .bar { flex: 0 0 auto; display: flex; align-items: center; }
             #status { flex: 1 1 auto; font-size: 11px; color: #9a9a9a; padding: 4px 6px; }
             #mSel { flex: 0 0 auto; margin: 2px 0 2px 6px; font: 11px Lato, "72", Arial, sans-serif; padding: 1px 2px; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
@@ -297,7 +304,7 @@
         </style>
         <div class="wrap">
             <div id="title" hidden></div>
-            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div></div>
+            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div><span id="ver"></span></div>
             <div id="table"></div>
             <div id="pop" class="pop" hidden>
                 <div class="pop-h"><span id="popTitle"></span><button class="x" id="popClose" title="Kapat">×</button></div>
@@ -331,6 +338,9 @@
             // Tabulator 6.3.1: Enter editörsüz hücrede düzenleme açmaya çalışıp çöküyor
             this._tableEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("input,textarea,select")) e.stopPropagation(); }, true);
             this._initTotSel();
+            const ver = shadowRoot.getElementById("ver");
+            ver.textContent = "v" + BUILD;
+            newer.then(n => { if (n) { ver.textContent = `v${BUILD} eski · v${n} yayında: sayfayı yenileyin`; ver.classList.add("old"); } });
             this._xlsBtn = shadowRoot.getElementById("xls");
             this._xlsBtn.addEventListener("click", () => this.exportExcel());
             this._mSel = shadowRoot.getElementById("mSel");
