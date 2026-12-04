@@ -1,4 +1,12 @@
 (function () {
+    // Figtree: SAC'ye web font olarak eklenmemişse buradan yüklenir
+    if (!document.getElementById("sac-figtree")) {
+        const l = document.createElement("link");
+        l.id = "sac-figtree";
+        l.rel = "stylesheet";
+        l.href = "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap";
+        document.head.appendChild(l);
+    }
     const TABULATOR_JS = "https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js";
     const FFLATE_JS = "https://unpkg.com/fflate@0.8.2/esm/browser.js";
     const MAX_HITS = 200;
@@ -11,7 +19,7 @@
     const ROW_MAX = 20000;
     const SEL_N = 20;
     const SEL_KEYS = Array.from({ length: SEL_N }, (_, i) => "seldim" + (i + 1));
-    const BUILD = "046";
+    const BUILD = "047";
     const SRC = (document.currentScript || {}).src || "";
     const BASE = (SRC || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
     // tarayıcı bu dosyayı 10 dk önbellekte tutar: yayındaki sürüm okunur, önbellek tazelenir, fark varsa ekranda uyarı çıkar
@@ -210,7 +218,7 @@
         <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
         <style>
             :host { display: block; width: 100%; height: 100%; background-color: #fff; }
-            .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
+            .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Figtree, Lato, "72", Arial, sans-serif; }
             #title { flex: 0 0 auto; padding: 6px 6px 4px; font-size: 13px; font-weight: 700; color: #111111; }
             #title[hidden] { display: none; }
             #rfr { margin-right: 6px; }
@@ -221,22 +229,22 @@
             #status { flex: 1 1 auto; font-size: 11px; color: #9a9a9a; padding: 4px 6px; }
             #status.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -2px; box-sizing: border-box; border: 2px solid #EAEAEA; border-top-color: #0B00DC; border-radius: 50%; animation: spin .8s linear infinite; }
             @keyframes spin { to { transform: rotate(360deg); } }
-            #mSel { flex: 0 0 auto; margin: 2px 0 2px 6px; font: 11px Lato, "72", Arial, sans-serif; padding: 1px 2px; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
+            #mSel { flex: 0 0 auto; margin: 2px 0 2px 6px; font: 11px Figtree, Lato, "72", Arial, sans-serif; padding: 1px 2px; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
             #mSel[hidden] { display: none; }
             #mSel:focus { outline: 1px solid #0B00DC; outline-offset: 0; border-color: #0B00DC; }
             .wrap.input #xls, .wrap.input #colSels, .wrap.input #status, .wrap.input #table { display: none; }
             #giris { flex: 1 1 auto; min-height: 0; height: auto; }
-            #xls { flex: 0 0 auto; margin: 2px 6px; padding: 1px 8px; font: 11px Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
+            #xls { flex: 0 0 auto; margin: 2px 6px; padding: 1px 8px; font: 11px Figtree, Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
             #xls:hover:not(:disabled) { background: #F1F0FE; }
             #xls:disabled { color: #999; cursor: default; }
             #colSels, #fSels { flex: 0 0 auto; display: flex; gap: 4px; }
             #fSels { margin-left: 6px; }
-            .cbtn { margin: 2px 0; padding: 1px 8px; font: 11px Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; white-space: nowrap; }
+            .cbtn { margin: 2px 0; padding: 1px 8px; font: 11px Figtree, Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; white-space: nowrap; }
             .cbtn:hover { background: #F1F0FE; }
             .cbtn.on { border-color: #0B00DC; background: #F1F0FE; }
             #status.error { color: #bb0000; white-space: pre-wrap; }
             #table { flex: 1 1 auto; min-height: 0; font-size: 12px; }
-            .tabulator { border: 0 !important; background: #fff !important; font-size: 12px; color: #373D3F; }
+            .tabulator { border: 0 !important; background: #fff !important; font-variant-numeric: tabular-nums; font-size: 12px; color: #373D3F; }
             .tabulator .tabulator-header { background: #fff !important; border-bottom: 0 !important; color: #111111; font-weight: 600; }
             .tabulator .tabulator-header .tabulator-col { background: #fff !important; border-right: 0 !important; }
             .tabulator .tabulator-header .tabulator-col .tabulator-col-content { padding: 6px 8px 6px; }
@@ -270,13 +278,13 @@
             .tabulator-row .tabulator-cell.dash { color: #cfcfcf; font-weight: 400; }
             .tabulator-row .tabulator-cell.tot { font-weight: 600; color: #111111; }
             .kod-f { display: flex; gap: 3px; margin-top: 6px; }
-            .kod-f input { flex: 1 1 auto; min-width: 0; font: 11px Lato, "72", Arial, sans-serif; padding: 2px 4px; border: 1px solid #EAEAEA; border-radius: 3px; color: #373D3F; }
+            .kod-f input { flex: 1 1 auto; min-width: 0; font: 11px Figtree, Lato, "72", Arial, sans-serif; padding: 2px 4px; border: 1px solid #EAEAEA; border-radius: 3px; color: #373D3F; }
             .kod-f input.on { border-color: #0B00DC; background: #F1F0FE; }
-            .kod-f button, .pop button { font: 11px Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
+            .kod-f button, .pop button { font: 11px Figtree, Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
             .kod-f button { flex: 0 0 22px; padding: 0; line-height: 18px; }
             .kod-f button:hover, .pop button:hover { background: #F1F0FE; }
             .pop { position: absolute; top: 28px; left: 8px; z-index: 20; width: 460px; max-width: calc(100% - 16px); max-height: calc(100% - 36px);
-                   display: flex; flex-direction: column; background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font: 12px Lato, "72", Arial, sans-serif; color: #222; }
+                   display: flex; flex-direction: column; background: #fff; border: 1px solid #bbb; border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.18); font: 12px Figtree, Lato, "72", Arial, sans-serif; color: #222; }
             .pop[hidden] { display: none; }
             .pop-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-weight: bold; border-bottom: 1px solid #eee; }
             .pop-h .x { border: 0; font-size: 16px; line-height: 16px; }
@@ -285,11 +293,11 @@
             .pop-sec { font-weight: bold; margin: 6px 0 4px; color: #444; }
             .pop-sec small { font-weight: normal; color: #888; }
             .sel-row { display: flex; gap: 4px; align-items: center; margin-bottom: 3px; }
-            .sel-row input { width: 140px; font: 12px Lato, "72", Arial, sans-serif; padding: 2px 4px; border: 1px solid #c4c4c4; border-radius: 3px; }
+            .sel-row input { width: 140px; font: 12px Figtree, Lato, "72", Arial, sans-serif; padding: 2px 4px; border: 1px solid #c4c4c4; border-radius: 3px; }
             .sel-row button { padding: 0 6px; }
             .sel-rows { max-height: 120px; overflow: auto; }
             .link { align-self: flex-start; margin-top: 2px; padding: 1px 8px; }
-            #search { font: 12px Lato, "72", Arial, sans-serif; padding: 3px 5px; border: 1px solid #c4c4c4; border-radius: 3px; }
+            #search { font: 12px Figtree, Lato, "72", Arial, sans-serif; padding: 3px 5px; border: 1px solid #c4c4c4; border-radius: 3px; }
             .pop-b > .hits { margin-top: 4px; border: 1px solid #eee; overflow: auto; flex: 1 1 auto; min-height: 90px; }
             .hits label { display: flex; gap: 6px; align-items: center; padding: 2px 6px; cursor: pointer; white-space: nowrap; }
             .hits label:nth-child(even) { background: #fafafa; }

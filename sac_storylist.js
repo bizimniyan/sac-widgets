@@ -1,9 +1,17 @@
 (function () {
+    // Figtree: SAC'ye web font olarak eklenmemişse buradan yüklenir
+    if (!document.getElementById("sac-figtree")) {
+        const l = document.createElement("link");
+        l.id = "sac-figtree";
+        l.rel = "stylesheet";
+        l.href = "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap";
+        document.head.appendChild(l);
+    }
     const template = document.createElement("template");
     template.innerHTML = `
         <style>
             :host { display: block; width: 100%; height: 100%; }
-            .wrap { font-family: Lato, "72", Arial, sans-serif; height: 100%; box-sizing: border-box; padding: 12px; overflow: auto; letter-spacing: .2px; }
+            .wrap { font-family: Figtree, Lato, "72", Arial, sans-serif; height: 100%; box-sizing: border-box; padding: 12px; overflow: auto; letter-spacing: .2px; }
             .title { font-weight: 700; margin: 0 0 8px 0; padding: 0 6px; }
             .search { width: 100%; box-sizing: border-box; margin: 0 0 10px 0; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
             ul { list-style: none; margin: 0; padding: 0; }
