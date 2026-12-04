@@ -159,15 +159,15 @@
             if ("title" in p) $("title").value = p.title || "";
             if ("repositoryUrl" in p) $("repositoryUrl").value = p.repositoryUrl || "";
             if ("sortBy" in p) $("sortBy").value = p.sortBy || "none";
-            if ("textColor" in p) $("textColor").value = toHex(p.textColor, "#0a6ed1");
+            if ("textColor" in p) $("textColor").value = toHex(p.textColor, "#616161");
             if ("fontSize" in p) $("fontSize").value = p.fontSize != null ? p.fontSize : 14;
             if ("fontWeight" in p) $("fontWeight").checked = (p.fontWeight === "bold");
             if ("underline" in p) $("underline").checked = !!p.underline;
-            if ("titleColor" in p) $("titleColor").value = toHex(p.titleColor, "#1a1a1a");
+            if ("titleColor" in p) $("titleColor").value = toHex(p.titleColor, "#111111");
             if ("titleSize" in p) $("titleSize").value = p.titleSize != null ? p.titleSize : 16;
             if ("transparentBg" in p) $("transparentBg").checked = !!p.transparentBg;
             if ("backgroundColor" in p) $("backgroundColor").value = toHex(p.backgroundColor, "#ffffff");
-            if ("hoverColor" in p) $("hoverColor").value = toHex(p.hoverColor, "#f5f7fa");
+            if ("hoverColor" in p) $("hoverColor").value = toHex(p.hoverColor, "#ffffff");
             if ("rowPadding" in p) $("rowPadding").value = p.rowPadding != null ? p.rowPadding : 8;
             if ("showBorders" in p) $("showBorders").checked = p.showBorders !== false;
             if ("showMeta" in p) $("showMeta").checked = p.showMeta !== false;

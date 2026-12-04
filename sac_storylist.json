@@ -6,20 +6,20 @@
     "vendor": "Custom",
     "license": "",
     "id": "com.custom.sacstorylist",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "icon": "",
     "webcomponents": [
         {
             "kind": "main",
             "tag": "custom-sac-story-list",
-            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist.js?v=100",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist.js?v=101",
             "integrity": "",
             "ignoreIntegrity": true
         },
         {
             "kind": "builder",
             "tag": "custom-sac-story-list-builder",
-            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist_builder.js?v=100",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_storylist_builder.js?v=101",
             "integrity": "",
             "ignoreIntegrity": true
         }
@@ -39,7 +39,7 @@
         },
         "textColor": {
             "type": "string",
-            "default": "#0a6ed1"
+            "default": "#616161"
         },
         "fontSize": {
             "type": "integer",
@@ -55,7 +55,7 @@
         },
         "titleColor": {
             "type": "string",
-            "default": "#1a1a1a"
+            "default": "#111111"
         },
         "titleSize": {
             "type": "integer",
@@ -71,19 +71,19 @@
         },
         "hoverColor": {
             "type": "string",
-            "default": "#f5f7fa"
+            "default": "#ffffff"
         },
         "rowPadding": {
             "type": "integer",
-            "default": 8
+            "default": 6
         },
         "showBorders": {
             "type": "boolean",
-            "default": true
+            "default": false
         },
         "showMeta": {
             "type": "boolean",
-            "default": true
+            "default": false
         },
         "showSearch": {
             "type": "boolean",

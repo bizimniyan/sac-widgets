@@ -3,8 +3,8 @@
     template.innerHTML = `
         <style>
             :host { display: block; width: 100%; height: 100%; }
-            .wrap { font-family: "72", Arial, sans-serif; height: 100%; box-sizing: border-box; padding: 12px; overflow: auto; }
-            .title { font-weight: 700; margin: 0 0 10px 0; }
+            .wrap { font-family: Lato, "72", Arial, sans-serif; height: 100%; box-sizing: border-box; padding: 12px; overflow: auto; letter-spacing: .2px; }
+            .title { font-weight: 700; margin: 0 0 8px 0; padding: 0 6px; }
             .search { width: 100%; box-sizing: border-box; margin: 0 0 10px 0; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
             ul { list-style: none; margin: 0; padding: 0; }
             li { }
@@ -52,19 +52,19 @@
         // --- property okuyucular (guvenli defaultlarla) ---
         get _title() { return this.title != null ? this.title : "Story'ler"; }
         get _fontSize() { return num(this.fontSize, 14); }
-        get _textColor() { return str(this.textColor, "#0a6ed1"); }
+        get _textColor() { return str(this.textColor, "#616161"); }
         get _fontWeight() { return str(this.fontWeight, "normal"); }
         get _underline() { return bool(this.underline, false); }
         get _transparentBg() { return bool(this.transparentBg, false); }
         get _bg() { return this._transparentBg ? "transparent" : str(this.backgroundColor, "#ffffff"); }
-        get _hoverColor() { return str(this.hoverColor, "#f5f7fa"); }
-        get _showBorders() { return bool(this.showBorders, true); }
-        get _rowPadding() { return num(this.rowPadding, 8); }
-        get _showMeta() { return bool(this.showMeta, true); }
+        get _hoverColor() { return str(this.hoverColor, "#ffffff"); }
+        get _showBorders() { return bool(this.showBorders, false); }
+        get _rowPadding() { return num(this.rowPadding, 6); }
+        get _showMeta() { return bool(this.showMeta, false); }
         get _sortBy() { return str(this.sortBy, "none"); }
         get _openInNewTab() { return bool(this.openInNewTab, true); }
         get _showSearch() { return bool(this.showSearch, false); }
-        get _titleColor() { return str(this.titleColor, "#1a1a1a"); }
+        get _titleColor() { return str(this.titleColor, "#111111"); }
         get _titleSize() { return num(this.titleSize, 16); }
 
         applyStyles() {
@@ -141,14 +141,13 @@
             const hoverColor = this._hoverColor;
             const newTab = this._openInNewTab;
             const origin = this._origin;
+            const titleColor = this._titleColor;
 
             const ul = document.createElement("ul");
             list.forEach(s => {
                 const li = document.createElement("li");
                 li.style.padding = rowPad + "px 6px";
                 li.style.borderBottom = showBorders ? "1px solid #eee" : "none";
-                li.addEventListener("mouseenter", () => { li.style.background = hoverColor; });
-                li.addEventListener("mouseleave", () => { li.style.background = ""; });
 
                 const a = document.createElement("a");
                 let href = s.openURL || "";
@@ -163,6 +162,8 @@
                 a.style.fontWeight = fontWeight;
                 a.style.textDecoration = underline ? "underline" : "none";
                 li.appendChild(a);
+                li.addEventListener("mouseenter", () => { li.style.background = hoverColor; a.style.color = titleColor; });
+                li.addEventListener("mouseleave", () => { li.style.background = ""; a.style.color = textColor; });
 
                 if (showMeta && (s.modifiedBy || s.modifiedTime)) {
                     const meta = document.createElement("div");
