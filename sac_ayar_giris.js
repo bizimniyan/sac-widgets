@@ -257,6 +257,8 @@
             .pop input[type=checkbox] { accent-color: #0B00DC; }
             .kod-f input:focus, .pop input[type=text]:focus { outline: 1px solid #0B00DC; outline-offset: 0; border-color: #0B00DC; }
             .tabulator-row .tabulator-cell.tabulator-range-selected:not(.tabulator-range-only-cell-selected) { background-color: #E4E2FD !important; }
+            /* sabit kolon seçim çerçevesini örtüyor; çerçeve hücrenin kendisine çizilir */
+            .tabulator-row .tabulator-cell.tabulator-frozen.tabulator-range-only-cell-selected { box-shadow: inset 0 0 0 2px #0B00DC; }
             .tabulator .tabulator-header .tabulator-col.tabulator-range-highlight, .tabulator .tabulator-header .tabulator-col.tabulator-range-selected { background: #F1F0FE !important; color: inherit !important; }
             .tabulator-row .tabulator-cell.dash { color: #cfcfcf; font-weight: 400; }
             .tabulator-row .tabulator-cell.tot { font-weight: 600; }
