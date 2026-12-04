@@ -6,7 +6,7 @@
     const NO_MASTER = new Set(["Date", "Version"]);
     const DIM_LABEL = { Date: "Dönem", Version: "Versiyon" };
     // ayar boyutundaki nitelik adları
-    const ATTR = { story: "Description", page: "T01", model: "T02", rows: "T03", cols: "T04", filters: "T05", mode: "T06", measures: "T07", measureSel: "T08", zero: "T09", inputControl: "T10", freeze: "T11", selection: "T12" };
+    const ATTR = { story: "Description", page: "T01", model: "T02", rows: "T03", cols: "T04", filters: "T05", mode: "T06", measures: "T07", measureSel: "T08", zero: "T09", inputControl: "T10", freeze: "T11", selection: "T12", title: "T13" };
     const SEP = "\u0001";
     const ROW_MAX = 20000;
     const SEL_N = 20;
@@ -206,6 +206,8 @@
         <style>
             :host { display: block; width: 100%; height: 100%; background-color: #fff; }
             .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
+            #title { flex: 0 0 auto; padding: 4px 6px 2px; font-size: 14px; font-weight: 700; color: #111111; }
+            #title[hidden] { display: none; }
             .bar { flex: 0 0 auto; display: flex; align-items: center; }
             #status { flex: 1 1 auto; font-size: 11px; color: #9a9a9a; padding: 4px 6px; }
             #mSel { flex: 0 0 auto; margin: 2px 0 2px 6px; font: 11px Lato, "72", Arial, sans-serif; padding: 1px 2px; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
@@ -293,6 +295,7 @@
             .pop-f .primary:hover { background: #0900B0; }
         </style>
         <div class="wrap">
+            <div id="title" hidden></div>
             <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div></div>
             <div id="table"></div>
             <div id="pop" class="pop" hidden>
@@ -449,7 +452,7 @@
             const first = (a) => (hits.map(r => val(r, a)).find(Boolean) || "");
             const model = first(ATTR.model);
             if (!model) return `Ayarda model boş (${ATTR.model}).`;
-            this._cfg = { model: await this._providerId(model), rows: all(ATTR.rows, ","), cols: all(ATTR.cols, ","), filters: all(ATTR.filters, ";"), measures: all(ATTR.measures, ","), measureSel: all(ATTR.measureSel, ","), mode: first(ATTR.mode).toUpperCase(), zero: !!first(ATTR.zero), freeze: parseInt(first(ATTR.freeze), 10) || 0, selection: all(ATTR.selection, ","), inputControl: splitList(all(ATTR.inputControl, ",")) };
+            this._cfg = { model: await this._providerId(model), rows: all(ATTR.rows, ","), cols: all(ATTR.cols, ","), filters: all(ATTR.filters, ";"), measures: all(ATTR.measures, ","), measureSel: all(ATTR.measureSel, ","), mode: first(ATTR.mode).toUpperCase(), zero: !!first(ATTR.zero), freeze: parseInt(first(ATTR.freeze), 10) || 0, selection: all(ATTR.selection, ","), title: first(ATTR.title), inputControl: splitList(all(ATTR.inputControl, ",")) };
             return "";
         }
 
@@ -539,6 +542,9 @@
                 this._setStatus(msg, isErr);
                 return false;
             }
+            const titleEl = this._root.getElementById("title");
+            titleEl.textContent = this._cfg.title || "";
+            titleEl.hidden = !this._cfg.title;
             await this._fDefaults();
             if (seq !== this._cfgSeq) return false;
             const p = this._loadParams();
