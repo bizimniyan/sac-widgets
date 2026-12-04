@@ -11,7 +11,7 @@
     const ROW_MAX = 20000;
     const SEL_N = 20;
     const SEL_KEYS = Array.from({ length: SEL_N }, (_, i) => "seldim" + (i + 1));
-    const BUILD = "043";
+    const BUILD = "044";
     const SRC = (document.currentScript || {}).src || "";
     const BASE = (SRC || "https://bizimniyan.github.io/sac-widgets/").replace(/[^/]*$/, "");
     // tarayıcı bu dosyayı 10 dk önbellekte tutar: yayındaki sürüm okunur, önbellek tazelenir, fark varsa ekranda uyarı çıkar
@@ -213,6 +213,7 @@
             .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
             #title { flex: 0 0 auto; padding: 6px 6px 4px; font-size: 13px; font-weight: 700; color: #111111; }
             #title[hidden] { display: none; }
+            #rfr { margin-left: 6px; }
             #ver { flex: 0 0 auto; margin-left: auto; padding: 0 6px; font-size: 9px; color: #c4c4c4; white-space: nowrap; }
             #ver.old { font-size: 11px; color: #bb0000; }
             .bar { flex: 0 0 auto; display: flex; align-items: center; }
@@ -304,7 +305,7 @@
         </style>
         <div class="wrap">
             <div id="title" hidden></div>
-            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div><span id="ver"></span></div>
+            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="rfr" class="cbtn" title="Ayarı ve veriyi yeniden oku">Yenile</button><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div><span id="ver"></span></div>
             <div id="table"></div>
             <div id="pop" class="pop" hidden>
                 <div class="pop-h"><span id="popTitle"></span><button class="x" id="popClose" title="Kapat">×</button></div>
@@ -338,6 +339,12 @@
             // Tabulator 6.3.1: Enter editörsüz hücrede düzenleme açmaya çalışıp çöküyor
             this._tableEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.target.closest("input,textarea,select")) e.stopPropagation(); }, true);
             this._initTotSel();
+            shadowRoot.getElementById("rfr").addEventListener("click", () => {
+                if (this.hasChanges() && !window.confirm("Kaydedilmemiş değişiklikler silinecek. Devam edilsin mi?")) return;
+                this._fIds.clear();
+                if (this._giris && this._giris._mem) this._giris._mem.clear();
+                this.refresh();
+            });
             const ver = shadowRoot.getElementById("ver");
             ver.textContent = "v" + BUILD;
             newer.then(n => { if (n) { ver.textContent = `v${BUILD} eski · v${n} yayında: sayfayı yenileyin`; ver.classList.add("old"); } });
