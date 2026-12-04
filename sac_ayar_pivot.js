@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=036";
+        script.src = BASE + "sac_ayar_giris.js?v=037";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -211,7 +211,8 @@
             #xls { flex: 0 0 auto; margin: 2px 6px; padding: 1px 8px; font: 11px Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; }
             #xls:hover:not(:disabled) { background: #F1F0FE; }
             #xls:disabled { color: #999; cursor: default; }
-            #colSels { flex: 0 0 auto; display: flex; gap: 4px; }
+            #colSels, #fSels { flex: 0 0 auto; display: flex; gap: 4px; }
+            #fSels { margin-left: 6px; }
             .cbtn { margin: 2px 0; padding: 1px 8px; font: 11px Lato, "72", Arial, sans-serif; cursor: pointer; border: 1px solid #EAEAEA; background: #fff; border-radius: 3px; color: #444; white-space: nowrap; }
             .cbtn:hover { background: #F1F0FE; }
             .cbtn.on { border-color: #0B00DC; background: #F1F0FE; }
@@ -287,7 +288,7 @@
             .pop-f .primary:hover { background: #0900B0; }
         </style>
         <div class="wrap">
-            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div></div>
+            <div class="bar"><select id="mSel" title="Ölçü" hidden></select><span id="fSels"></span><button id="xls">Excel'e aktar</button><span id="colSels"></span><div id="status">Yükleniyor…</div></div>
             <div id="table"></div>
             <div id="pop" class="pop" hidden>
                 <div class="pop-h"><span id="popTitle"></span><button class="x" id="popClose" title="Kapat">×</button></div>
@@ -327,6 +328,9 @@
             this._mPick = "";
             this._colSelsEl = shadowRoot.getElementById("colSels");
             this._colSel = new Map();
+            this._fSelsEl = shadowRoot.getElementById("fSels");
+            this._fSel = new Map();
+            this._fIds = new Map();
             this._colIds = new Map();
             this._colAll = new Map();
             this._table = null;
@@ -439,7 +443,7 @@
             const first = (a) => (hits.map(r => val(r, a)).find(Boolean) || "");
             const model = first(ATTR.model);
             if (!model) return `Ayarda model boş (${ATTR.model}).`;
-            this._cfg = { model: await this._providerId(model), rows: all(ATTR.rows, ","), cols: all(ATTR.cols, ","), filters: all(ATTR.filters, ";"), measures: all(ATTR.measures, ","), measureSel: all(ATTR.measureSel, ","), mode: first(ATTR.mode).toUpperCase(), zero: !!first(ATTR.zero), freeze: parseInt(first(ATTR.freeze), 10) || 0, selection: splitList(all(ATTR.selection, ",")), inputControl: splitList(all(ATTR.inputControl, ",")) };
+            this._cfg = { model: await this._providerId(model), rows: all(ATTR.rows, ","), cols: all(ATTR.cols, ","), filters: all(ATTR.filters, ";"), measures: all(ATTR.measures, ","), measureSel: all(ATTR.measureSel, ","), mode: first(ATTR.mode).toUpperCase(), zero: !!first(ATTR.zero), freeze: parseInt(first(ATTR.freeze), 10) || 0, selection: all(ATTR.selection, ","), inputControl: splitList(all(ATTR.inputControl, ",")) };
             return "";
         }
 
@@ -480,8 +484,14 @@
                 const vals = String(this[SEL_KEYS[i]] || "").split(/[,;]/).map(v => normVal(dim, v)).filter(Boolean);
                 if (vals.length) filters.set(dim, vals);
             });
+            // Selection (T12): satır/sütunda olmayan boyutlarda kullanıcının seçtiği filtre
+            const used = new Set(rows.concat(cols).map(d => d.id));
+            const fDims = parseItems(c.selection).filter(d => !d.attr && !used.has(d.id));
+            Array.from(this._fSel.keys()).forEach(k => { if (!fDims.some(d => d.id === k)) this._fSel.delete(k); });
+            this._fSel.forEach((s, dim) => filters.set(dim, s.vals));
+            this._renderFBtns(fDims, c.mode === "INPUT");
             const fl = Array.from(filters.entries()).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-            const sig = JSON.stringify([pid, rows, cols, measures, fl, !!c.zero, c.freeze || 0, c.selection || [], Array.from(this._colSel.entries()).map(([k, c]) => [k, c.clause]).sort()]);
+            const sig = JSON.stringify([pid, rows, cols, measures, fl, !!c.zero, c.freeze || 0, Array.from(this._colSel.entries()).map(([k, c]) => [k, c.clause]).sort()]);
             return { pid, rows, cols, measures, filters, sig, zero: !!c.zero };
         }
 
@@ -534,7 +544,6 @@
             g.measures = p.measures.map(m => `${m.id}:${m.label}`).join(",");
             g.zeroSuppress = p.zero;
             g.freezeCols = this._cfg.freeze || 0;
-            g.selDims = (this._cfg.selection || []).join(",");
             return g._reload(!!force);
         }
 
@@ -565,7 +574,7 @@
             let filter = and(Array.from(p.filters.entries()).filter(([d]) => d.indexOf(".") < 0).map(([d, vals]) => orEq(d, vals)).join(" and "), p.zero ? nzF(Array.from(new Set(mIds))) : "");
             this._baseFilter = filter;
             this._mIds = Array.from(new Set(mIds));
-            const colDims = p.cols.filter(d => d.id !== "Date" && !d.attr && this._selOn(d));
+            const colDims = p.cols.filter(d => d.id !== "Date" && !d.attr);
             Array.from(this._colSel.keys()).forEach(k => { if (!colDims.some(d => d.id === k)) this._colSel.delete(k); });
             this._renderColBtns(colDims);
             filter = and(filter, Array.from(this._colSel.values()).map(c => c.clause).join(" and "));
@@ -1028,12 +1037,6 @@
             });
         }
 
-        // Selection (T12) listesindeki boyutlarda seçim kutusu çıkar
-        _selOn(d) {
-            const list = (this._cfg || {}).selection || [];
-            return list.indexOf(d.id) >= 0 || list.indexOf(d.base) >= 0;
-        }
-
         _buildHeader(i, d) {
             const el = document.createElement("div");
             el.innerHTML = `<div></div><div class="kod-f"><input type="text" placeholder="kod, 11*, alt-üst"><button title="Çoklu seçim">⋯</button></div>`;
@@ -1045,7 +1048,6 @@
             input.classList.toggle("on", this._sel.has(d.id));
             this._inputs.set(d.id, input);
             stopEvents(box);
-            if (!this._selOn(d)) box.style.display = "none";
             input.addEventListener("keydown", e => {
                 if (e.key === "Enter") this._setSel(d.id, input.value);
                 if (e.key === "Escape") { input.value = this._sel.get(d.id) || ""; input.blur(); }
@@ -1204,6 +1206,58 @@
             const input = this._inputs.get(d.id);
             if (input) input.value = this._sel.get(d.id) || "";
             this._showPopup({ label: d.label, ids: this._dimIds.get(i), text: this._sel.get(d.id) || "", desc: this._desc.get(d.id), apply: (text) => this._setSel(d.id, text) }, btn);
+        }
+
+        _renderFBtns(dims, input) {
+            const key = JSON.stringify([dims, input, Array.from(this._fSel.entries()).map(([k, s]) => [k, s.text])]);
+            if (key === this._fKey) return;
+            this._fKey = key;
+            this._fSelsEl.innerHTML = "";
+            dims.forEach(d => {
+                const b = document.createElement("button");
+                b.className = "cbtn";
+                const s = this._fSel.get(d.id);
+                b.textContent = `${d.label}: ${!s ? (input ? "Seçiniz" : "Tümü") : s.vals.length === 1 ? s.first : `${s.vals.length} / ${s.all} seçili`} ▾`;
+                b.title = s ? s.text : "";
+                b.classList.toggle("on", !!s);
+                b.addEventListener("click", () => this._openFPopup(d, b));
+                this._fSelsEl.appendChild(b);
+            });
+        }
+
+        // üyeler anaveriden, anaveri yoksa veriden
+        async _openFPopup(d, btn) {
+            const pid = (this._cfg || {}).model || "";
+            const key = pid + SEP + d.id;
+            if (!this._fIds.has(key)) {
+                const text = btn.textContent;
+                btn.textContent = `${d.label}: yükleniyor…`;
+                try {
+                    const rows = d.id === "Date"
+                        ? (await this._get("DateMaster", { $select: "DATE" })).filter(r => r.DATE).map(r => ({ ID: r.DATE }))
+                        : await this._get(`${d.id}Master`, { $select: "ID,Description" }).catch(() => this._get("FactDataAggregation", { $select: d.id }).then(rs => rs.map(r => ({ ID: r[d.id] }))));
+                    const ids = Array.from(new Set(rows.map(r => r.ID).filter(v => v !== undefined && v !== null && v !== "").map(String))).sort(cmpCode);
+                    this._fIds.set(key, { ids, desc: new Map(rows.filter(r => r.Description).map(r => [String(r.ID), r.Description])) });
+                } catch (e) {
+                    this._setStatus(`${d.label} değerleri okunamadı: ${errText(e)}`, true);
+                    return;
+                } finally {
+                    btn.textContent = text;
+                }
+            }
+            const m = this._fIds.get(key);
+            const s = this._fSel.get(d.id);
+            this._showPopup({ label: d.label, ids: m.ids, text: s ? s.text : "", desc: m.desc, apply: (text) => this._setFSel(d, m.ids, text) }, btn);
+        }
+
+        _setFSel(d, ids, text) {
+            const v = splitList(text).join("; ");
+            const m = matcher(v);
+            const on = m ? ids.filter(m) : ids;
+            if (m && on.length > 150) { this._setStatus(`${d.label}: en fazla 150 değer seçilebilir (${on.length} seçildi).`, true); return; }
+            if (!m || on.length === ids.length) this._fSel.delete(d.id);
+            else this._fSel.set(d.id, { text: v, vals: on.length ? on : ["#yok#"], all: ids.length, first: on[0] || "yok" });
+            this._scheduleReload();
         }
 
         _renderColBtns(dims) {

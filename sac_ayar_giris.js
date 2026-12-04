@@ -451,7 +451,7 @@
             SCRIPT_ONLY.forEach(([d]) => filters.delete(d));
             this._override.forEach((vals, dim) => { if (vals.length) filters.set(dim, vals); else filters.delete(dim); });
             const fl = Array.from(filters.entries()).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-            return { pid, rows, cols, measures, filters, zero: !!this.zeroSuppress, sig: JSON.stringify([pid, rows, cols, measures, fl, !!this.zeroSuppress, parseInt(this.freezeCols, 10) || 0, this.selDims || ""]) };
+            return { pid, rows, cols, measures, filters, zero: !!this.zeroSuppress, sig: JSON.stringify([pid, rows, cols, measures, fl, !!this.zeroSuppress, parseInt(this.freezeCols, 10) || 0]) };
         }
 
         _reload(force) {
@@ -909,12 +909,6 @@
             });
         }
 
-        // Selection listesindeki boyutlarda seçim kutusu çıkar
-        _selOn(d) {
-            const list = splitList(this.selDims);
-            return list.indexOf(d.id) >= 0 || list.indexOf(d.base) >= 0;
-        }
-
         _buildHeader(i, d) {
             const el = document.createElement("div");
             el.innerHTML = `<div></div><div class="kod-f"><input type="text" placeholder="kod, 11*, alt-üst"><button title="Çoklu seçim">⋯</button></div>`;
@@ -926,7 +920,6 @@
             input.classList.toggle("on", this._sel.has(d.id));
             this._inputs.set(d.id, input);
             stopEvents(box);
-            if (!this._selOn(d)) box.style.display = "none";
             input.addEventListener("keydown", e => {
                 if (e.key === "Enter") this._setSel(d.id, input.value);
                 if (e.key === "Escape") { input.value = this._sel.get(d.id) || ""; input.blur(); }
