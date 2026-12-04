@@ -451,7 +451,7 @@
             SCRIPT_ONLY.forEach(([d]) => filters.delete(d));
             this._override.forEach((vals, dim) => { if (vals.length) filters.set(dim, vals); else filters.delete(dim); });
             const fl = Array.from(filters.entries()).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-            return { pid, rows, cols, measures, filters, zero: !!this.zeroSuppress, sig: JSON.stringify([pid, rows, cols, measures, fl, !!this.zeroSuppress]) };
+            return { pid, rows, cols, measures, filters, zero: !!this.zeroSuppress, sig: JSON.stringify([pid, rows, cols, measures, fl, !!this.zeroSuppress, parseInt(this.freezeCols, 10) || 0]) };
         }
 
         _reload(force) {
