@@ -1,0 +1,259 @@
+{
+    "name": "SacAyarPivotWidget",
+    "description": "Satir/sutun/filtre/olcu ayarini story + sayfaya gore bir boyutun niteliklerinden okuyan pivot tablo",
+    "newInstancePrefix": "SacAyarPivot",
+    "eula": "",
+    "vendor": "Custom",
+    "license": "",
+    "id": "com.custom.sacayarpivot",
+    "version": "0.3.0",
+    "icon": "",
+    "webcomponents": [
+        {
+            "kind": "main",
+            "tag": "custom-sac-ayar-pivot",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_ayar_pivot.js?v=030",
+            "integrity": "",
+            "ignoreIntegrity": true
+        },
+        {
+            "kind": "builder",
+            "tag": "custom-sac-ayar-pivot-builder",
+            "url": "https://bizimniyan.github.io/sac-widgets/sac_ayar_pivot_builder.js?v=030",
+            "integrity": "",
+            "ignoreIntegrity": true
+        }
+    ],
+    "properties": {
+        "width": {
+            "type": "integer",
+            "default": 1000
+        },
+        "height": {
+            "type": "integer",
+            "default": 500
+        },
+        "ayarModel": {
+            "type": "string",
+            "default": "Cp901ebje290hd07tab4okejh3i"
+        },
+        "ayarBoyut": {
+            "type": "string",
+            "default": "ZSTORYFILTER"
+        },
+        "storyAdi": {
+            "type": "string",
+            "default": ""
+        },
+        "sayfa": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim1": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim2": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim3": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim4": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim5": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim6": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim7": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim8": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim9": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim10": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim11": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim12": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim13": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim14": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim15": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim16": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim17": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim18": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim19": {
+            "type": "string",
+            "default": ""
+        },
+        "seldim20": {
+            "type": "string",
+            "default": ""
+        }
+    },
+    "methods": {
+        "setKonum": {
+            "description": "Story adini ve sayfayi verir; ayar boyutunda Description = story, T01 = sayfa eslesen uyeden ayar okunur",
+            "parameters": [
+                {
+                    "name": "story",
+                    "type": "string",
+                    "description": "Story adi, orn. Application.getInfo().name"
+                },
+                {
+                    "name": "sayfa",
+                    "type": "string",
+                    "description": "Sayfa, orn. Page_2"
+                }
+            ]
+        },
+        "setSelDim": {
+            "description": "seldim<no> alanini doldurur: ayardaki InputControl listesinin <no>. boyutunun filtre degerleri; bos = filtre yok",
+            "parameters": [
+                {
+                    "name": "no",
+                    "type": "integer",
+                    "description": "Alan no, 1-20"
+                },
+                {
+                    "name": "values",
+                    "type": "string",
+                    "description": "Degerler virgulle"
+                }
+            ]
+        },
+        "setFilter": {
+            "description": "Boyut adiyla sabit filtre verir ve veriyi yeniden yukler; bos deger = filtreyi kaldir",
+            "parameters": [
+                {
+                    "name": "dimension",
+                    "type": "string",
+                    "description": "Boyut ID"
+                },
+                {
+                    "name": "values",
+                    "type": "string",
+                    "description": "Degerler virgulle"
+                }
+            ]
+        },
+        "setMeasureSelection": {
+            "description": "MeasuresSelection listesinden ekranda gosterilecek olcuyu secer",
+            "parameters": [
+                {
+                    "name": "measure",
+                    "type": "string",
+                    "description": "Olcu ID"
+                }
+            ]
+        },
+        "getMeasureSelection": {
+            "description": "Secili olcu",
+            "parameters": [],
+            "returnType": "string"
+        },
+        "getInputControls": {
+            "description": "Ayardaki InputControl boyutlari sirasiyla (virgulle); n. boyut seldim<n> alanindan filtre alir",
+            "parameters": [],
+            "returnType": "string"
+        },
+        "getFilter": {
+            "description": "Boyutun gecerli sabit filtre degerleri (virgulle)",
+            "parameters": [
+                {
+                    "name": "dimension",
+                    "type": "string",
+                    "description": "Boyut ID"
+                }
+            ],
+            "returnType": "string"
+        },
+        "setSelection": {
+            "description": "Satir boyutu secim kutusu: 11*, 11000001, alt-ust, (boş), !kod = haric; birden fazlasi ; ile, bos = tumu",
+            "parameters": [
+                {
+                    "name": "dimension",
+                    "type": "string",
+                    "description": "Satir boyutu ID"
+                },
+                {
+                    "name": "values",
+                    "type": "string",
+                    "description": "Secim metni"
+                }
+            ]
+        },
+        "getSelection": {
+            "description": "Satir boyutunun gecerli secimi",
+            "parameters": [
+                {
+                    "name": "dimension",
+                    "type": "string",
+                    "description": "Satir boyutu ID"
+                }
+            ],
+            "returnType": "string"
+        },
+        "save": {
+            "description": "INPUT modunda degisen hucreleri modele yazar",
+            "parameters": []
+        },
+        "hasChanges": {
+            "description": "INPUT modunda kaydedilmemis degisiklik var mi",
+            "parameters": [],
+            "returnType": "boolean"
+        },
+        "exportExcel": {
+            "description": "Secime uyan satirlari Excel'e aktarir",
+            "parameters": []
+        },
+        "refresh": {
+            "description": "Ayari ve veriyi yeniden okur",
+            "parameters": []
+        }
+    },
+    "events": {
+        "onSaved": {
+            "description": "Kayit tamamlaninca"
+        }
+    }
+}
