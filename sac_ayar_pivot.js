@@ -206,7 +206,7 @@
         <style>
             :host { display: block; width: 100%; height: 100%; background-color: #fff; }
             .wrap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; font-family: Lato, "72", Arial, sans-serif; }
-            #title { flex: 0 0 auto; padding: 4px 6px 2px; font-size: 14px; font-weight: 700; color: #111111; }
+            #title { flex: 0 0 auto; padding: 6px 6px 4px; font-size: 13px; font-weight: 700; color: #111111; }
             #title[hidden] { display: none; }
             .bar { flex: 0 0 auto; display: flex; align-items: center; }
             #status { flex: 1 1 auto; font-size: 11px; color: #9a9a9a; padding: 4px 6px; }
