@@ -187,6 +187,7 @@
         .forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
 
     const CELL_MAX = 3000;
+    const ROW_MAX = 50000;
     const BLANKS = 20;
     const hashOf = () => "#";
     const parseNum = (t) => {
@@ -673,7 +674,7 @@
                 });
                 // veri olmayan kombinasyonlar: filtre değerleri ya da anaveri
                 const rowLists = plainRows.map(d => (p.filters.get(d.id) || (d.id === "Date" && dateList) || (this._ids.get(d.id) || []).filter(v => v !== "#")).filter(ok(d.id)));
-                if (!p.zero && rowLists.every(l => l.length) && rowLists.reduce((n, l) => n * l.length, 1) <= CELL_MAX) product(rowLists).forEach(vals => this._rowFor(vals));
+                if (!p.zero && rowLists.every(l => l.length) && rowLists.reduce((n, l) => n * l.length, 1) <= ROW_MAX) product(rowLists).forEach(vals => this._rowFor(vals));
                 this._rows = Array.from(this._byKey.values());
                 this._sortRows();
                 this._rows.forEach(r => this._rowTotals(r));
