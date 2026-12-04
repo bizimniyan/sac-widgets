@@ -14,8 +14,7 @@
             .cols { display: flex; align-items: stretch; }
             .folders { flex: 0 0 44%; max-width: 320px; background: #FAFAFA; }
             .folders li.f { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #EAEAEA; cursor: pointer; }
-            .folders li.f .arr { visibility: hidden; font-size: 10px; }
-            .folders li.f.on .arr { visibility: visible; }
+            .folders li.f .arr { font-size: 10px; }
             .folders li.s { padding-left: 16px !important; }
             .pane { flex: 1 1 auto; min-width: 0; padding: 6px 18px; }
         </style>
@@ -111,19 +110,22 @@
                 try { this._origin = new URL(url, window.location.href).origin; }
                 catch (e) { this._origin = window.location.origin; }
                 this._active = "";
-                const first = this._prep(this._folders, true)[0];
-                if (first) this._open(first.resourceId);
-                else this.paint();
+                this.paint();
             } catch (e) {
                 this._contentEl.innerHTML =
                     '<div class="error">Yüklenemedi:\n' + String(e && e.message ? e.message : e) + "</div>";
             }
         }
 
-        // alt klasör: içindeki story'ler ilk açılışta okunur
+        // alt klasör tıklanınca açılır, tekrar tıklanınca kapanır; story'leri ilk açılışta okunur
         _open(id) {
-            if (this._active === id) return;
+            if (this._active === id) id = "";
             this._active = id;
+            if (!id) {
+                this._folderEls.forEach((li) => this._markFolder(li, false));
+                this._paintPane();
+                return;
+            }
             if (!this._sub.has(id)) {
                 this._sub.set(id, null);
                 const seq = this._seq;
@@ -203,8 +205,9 @@
         }
 
         _paintPane() {
-            const res = this._sub.get(this._active);
             this._paneEl.innerHTML = "";
+            if (!this._active) return;
+            const res = this._sub.get(this._active);
             if (res === null || res === undefined) this._paneEl.innerHTML = '<div class="state">Yükleniyor…</div>';
             else if (typeof res === "string") {
                 const d = document.createElement("div");
@@ -253,7 +256,6 @@
                 li.appendChild(name);
                 li.appendChild(arr);
                 this._markFolder(li, f.resourceId === this._active);
-                li.addEventListener("mouseenter", () => this._open(f.resourceId));
                 li.addEventListener("click", () => this._open(f.resourceId));
                 this._folderEls.set(f.resourceId, li);
                 left.appendChild(li);
