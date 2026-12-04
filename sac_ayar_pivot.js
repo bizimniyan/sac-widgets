@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=039";
+        script.src = BASE + "sac_ayar_giris.js?v=040";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -124,6 +124,11 @@
         const base = dot > 0 ? id.slice(0, dot) : id;
         const attr = dot > 0 ? id.slice(dot + 1) : "";
         return { id, base, attr, label: i > 0 ? s.slice(i + 1).trim() || id : DIM_LABEL[id] || attr || id };
+    });
+    const parseSel = (text) => splitList(text).map(s => {
+        const m = s.match(/^([^=:]+)(?:=([^:]*))?(?::(.*))?$/) || [s, s];
+        const id = m[1].trim();
+        return { id, def: (m[2] || "").trim(), label: (m[3] || "").trim() || DIM_LABEL[id] || id };
     });
     const normVal = (dim, v) => {
         const x = memberId(v);
@@ -331,6 +336,7 @@
             this._fSelsEl = shadowRoot.getElementById("fSels");
             this._fSel = new Map();
             this._fIds = new Map();
+            this._fInit = new Set();
             this._colIds = new Map();
             this._colAll = new Map();
             this._table = null;
@@ -485,14 +491,40 @@
                 if (vals.length) filters.set(dim, vals);
             });
             // Selection (T12): sütundaki ya da satır/sütunda olmayan boyutlarda kullanıcının seçtiği filtre
-            const used = new Set(rows.map(d => d.id));
-            const fDims = parseItems(c.selection).filter(d => !d.attr && !used.has(d.id));
+            const fDims = this._fDims();
             Array.from(this._fSel.keys()).forEach(k => { if (!fDims.some(d => d.id === k)) this._fSel.delete(k); });
             this._fSel.forEach((s, dim) => filters.set(dim, s.vals));
             this._renderFBtns(fDims, c.mode === "INPUT");
             const fl = Array.from(filters.entries()).sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
             const sig = JSON.stringify([pid, rows, cols, measures, fl, !!c.zero, c.freeze || 0, Array.from(this._colSel.entries()).map(([k, c]) => [k, c.clause]).sort()]);
             return { pid, rows, cols, measures, filters, sig, zero: !!c.zero };
+        }
+
+        _fDims() {
+            const c = this._cfg || {};
+            const rows = new Set(parseItems(c.rows).map(d => d.id));
+            return parseSel(c.selection).filter(d => d.id.indexOf(".") < 0 && !rows.has(d.id));
+        }
+
+        // açılışta varsayılan: T12 de Boyut=değer; yoksa Version = Actual, giriş modunda satır/sütunda olmayan boyutun ilk üyesi
+        async _fDefaults() {
+            const c = this._cfg;
+            const cols = new Set(parseItems(c.cols).map(d => d.id));
+            for (const d of this._fDims()) {
+                const key = c.model + SEP + d.id;
+                if (this._fInit.has(key)) continue;
+                this._fInit.add(key);
+                let v = d.def ? normVal(d.id, d.def) : "";
+                const auto = c.mode === "INPUT" && !cols.has(d.id);
+                if (!v && (auto || d.id === "Version")) {
+                    try {
+                        const ids = (await this._fMembers(d)).ids;
+                        // Version her zaman Actual ile açılır
+                        v = (d.id === "Version" && ids.find(id => id === "public.Actual")) || (auto && ids.find(id => id !== "#")) || "";
+                    } catch (e) { v = ""; }
+                }
+                if (v) this._fSel.set(d.id, { text: quoteId(v), vals: [v], all: 0, first: v });
+            }
         }
 
         async _reload(force) {
@@ -507,6 +539,8 @@
                 this._setStatus(msg, isErr);
                 return false;
             }
+            await this._fDefaults();
+            if (seq !== this._cfgSeq) return false;
             const p = this._loadParams();
             const input = this._cfg.mode === "INPUT";
             this._wrapEl.classList.toggle("input", input);
@@ -1229,31 +1263,36 @@
             });
         }
 
-        // üyeler anaveriden, anaveri yoksa veriden
-        async _openFPopup(d, btn) {
+        // üyeler anaveriden, anaveri yoksa veriden; ayardaki filtreler listeyi daraltır
+        async _fMembers(d) {
             const pid = (this._cfg || {}).model || "";
-            // ayardaki filtreler üye listesini daraltır
             const cf = parseFilters((this._cfg || {}).filters);
             const af = Array.from(cf.entries()).filter(([k]) => k.indexOf(d.id + ".") === 0).map(([k, vals]) => orEq(k.slice(d.id.length + 1), vals)).join(" and ");
             const own = cf.get(d.id);
             const key = [pid, d.id, af, (own || []).join(",")].join(SEP);
             if (!this._fIds.has(key)) {
-                const text = btn.textContent;
-                btn.textContent = `${d.label}: yükleniyor…`;
-                try {
-                    const rows = d.id === "Date"
-                        ? (await this._get("DateMaster", af ? { $select: "DATE", $filter: af } : { $select: "DATE" })).filter(r => r.DATE).map(r => ({ ID: r.DATE }))
-                        : await this._get(`${d.id}Master`, af ? { $select: "ID,Description", $filter: af } : { $select: "ID,Description" }).catch(() => this._get("FactDataAggregation", { $select: d.id }).then(rs => rs.map(r => ({ ID: r[d.id] }))));
-                    const ids = Array.from(new Set(rows.map(r => r.ID).filter(v => v !== undefined && v !== null && v !== "").map(String))).filter(v => !own || own.indexOf(v) >= 0).sort(cmpCode);
-                    this._fIds.set(key, { ids, desc: new Map(rows.filter(r => r.Description).map(r => [String(r.ID), r.Description])) });
-                } catch (e) {
-                    this._setStatus(`${d.label} değerleri okunamadı: ${errText(e)}`, true);
-                    return;
-                } finally {
-                    btn.textContent = text;
-                }
+                const rows = d.id === "Date"
+                    ? (await this._get("DateMaster", af ? { $select: "DATE", $filter: af } : { $select: "DATE" }, pid)).filter(r => r.DATE).map(r => ({ ID: r.DATE }))
+                    : await this._get(`${d.id}Master`, af ? { $select: "ID,Description", $filter: af } : { $select: "ID,Description" }, pid).catch(() => this._get("FactDataAggregation", { $select: d.id }, pid).then(rs => rs.map(r => ({ ID: r[d.id] }))));
+                const ids = Array.from(new Set(rows.map(r => r.ID).filter(v => v !== undefined && v !== null && v !== "").map(String))).filter(v => !own || own.indexOf(v) >= 0).sort(cmpCode);
+                this._fIds.set(key, { ids, desc: new Map(rows.filter(r => r.Description).map(r => [String(r.ID), r.Description])) });
             }
-            const m = this._fIds.get(key);
+            return this._fIds.get(key);
+        }
+
+        async _openFPopup(d, btn) {
+            const text = btn.textContent;
+            btn.textContent = `${d.label}: yükleniyor…`;
+            let m;
+            try {
+                m = await this._fMembers(d);
+            } catch (e) {
+                this._setStatus(`${d.label} değerleri okunamadı: ${errText(e)}`, true);
+                btn.title = errText(e);
+                return;
+            } finally {
+                btn.textContent = text;
+            }
             const s = this._fSel.get(d.id);
             this._showPopup({ label: d.label, ids: m.ids, text: s ? s.text : "", desc: m.desc, apply: (text) => this._setFSel(d, m.ids, text) }, btn);
         }
