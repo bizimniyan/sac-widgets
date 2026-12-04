@@ -7,11 +7,17 @@
             .title { font-weight: 700; margin: 0 0 8px 0; padding: 0 6px; }
             .search { width: 100%; box-sizing: border-box; margin: 0 0 10px 0; padding: 6px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
             ul { list-style: none; margin: 0; padding: 0; }
-            li { }
             a { text-decoration: none; cursor: pointer; word-break: break-word; }
             .meta { color: #888; font-size: 11px; margin-top: 2px; }
-            .state { color: #888; font-size: 13px; padding: 8px 0; }
+            .state { color: #888; font-size: 13px; padding: 8px 6px; }
             .error { color: #bb0000; font-size: 13px; padding: 8px 0; white-space: pre-wrap; }
+            .cols { display: flex; align-items: stretch; }
+            .folders { flex: 0 0 44%; max-width: 320px; background: #FAFAFA; }
+            .folders li.f { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid #EAEAEA; cursor: pointer; }
+            .folders li.f .arr { visibility: hidden; font-size: 10px; }
+            .folders li.f.on .arr { visibility: visible; }
+            .folders li.s { padding-left: 16px !important; }
+            .pane { flex: 1 1 auto; min-width: 0; padding: 6px 18px; }
         </style>
         <div class="wrap" id="wrap">
             <h3 class="title" id="title"></h3>
@@ -30,6 +36,9 @@
             this._searchEl = shadowRoot.getElementById("search");
             this._contentEl = shadowRoot.getElementById("content");
             this._stories = [];
+            this._folders = [];
+            this._sub = new Map();
+            this._active = "";
             this._origin = "";
             this._searchEl.addEventListener("input", () => this.paint());
         }
@@ -77,6 +86,13 @@
             this._searchEl.style.display = this._showSearch ? "block" : "none";
         }
 
+        async _children(url) {
+            const resp = await fetch(url, { method: "GET", credentials: "include", headers: { Accept: "application/json" } });
+            if (!resp.ok) throw new Error("HTTP " + resp.status + " " + resp.statusText);
+            const data = await resp.json();
+            return Array.isArray(data && data.value) ? data.value : [];
+        }
+
         async render() {
             this.applyStyles();
             const url = (this.repositoryUrl || "").trim();
@@ -85,98 +101,171 @@
                 return;
             }
             this._contentEl.innerHTML = '<div class="state">Yükleniyor…</div>';
+            const seq = this._seq = (this._seq || 0) + 1;
             try {
-                const resp = await fetch(url, {
-                    method: "GET",
-                    credentials: "include",
-                    headers: { Accept: "application/json" }
-                });
-                if (!resp.ok) throw new Error("HTTP " + resp.status + " " + resp.statusText);
-                const data = await resp.json();
-                const items = Array.isArray(data && data.value) ? data.value : [];
+                const items = await this._children(url);
+                if (seq !== this._seq) return;
                 this._stories = items.filter(it => it && it.resourceType === "STORY");
+                this._folders = items.filter(it => it && it.resourceType === "FOLDER");
+                this._sub = new Map();
                 try { this._origin = new URL(url, window.location.href).origin; }
                 catch (e) { this._origin = window.location.origin; }
-                this.paint();
+                this._active = "";
+                const first = this._prep(this._folders, true)[0];
+                if (first) this._open(first.resourceId);
+                else this.paint();
             } catch (e) {
                 this._contentEl.innerHTML =
                     '<div class="error">Yüklenemedi:\n' + String(e && e.message ? e.message : e) + "</div>";
             }
         }
 
-        // veriyi tekrar cekmeden mevcut listeyi cizer (format/arama/siralama)
-        paint() {
-            let list = this._stories.slice();
-            if (!list.length) {
-                this._contentEl.innerHTML = '<div class="state">Bu klasörde story bulunamadı.</div>';
-                return;
+        // alt klasör: içindeki story'ler ilk açılışta okunur
+        _open(id) {
+            if (this._active === id) return;
+            this._active = id;
+            if (!this._sub.has(id)) {
+                this._sub.set(id, null);
+                const seq = this._seq;
+                const url = this._origin + "/api/v1/filerepository/Resources?$filter=" + encodeURIComponent("parentFolderResourceId eq '" + id + "'");
+                this._children(url)
+                    .then(items => items.filter(it => it && it.resourceType === "STORY"), e => String(e && e.message ? e.message : e))
+                    .then(res => {
+                        if (seq !== this._seq) return;
+                        this._sub.set(id, res);
+                        if (this._active === id && this._paneEl) this._paintPane();
+                    });
             }
+            if (this._paneEl && this._paneEl.isConnected) {
+                this._folderEls.forEach((li, fid) => this._markFolder(li, fid === id));
+                this._paintPane();
+            } else this.paint();
+        }
 
-            // arama filtresi
-            if (this._showSearch) {
+        // arama + sıralama
+        _prep(list, isFolder) {
+            list = list.slice();
+            if (this._showSearch && !isFolder) {
                 const q = (this._searchEl.value || "").toLowerCase().trim();
                 if (q) list = list.filter(s => (s.name || "").toLowerCase().indexOf(q) !== -1);
             }
-
-            // siralama
             const sortBy = this._sortBy;
-            if (sortBy === "name") {
-                list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "tr"));
-            } else if (sortBy === "modified") {
-                list.sort((a, b) => new Date(b.modifiedTime || 0) - new Date(a.modifiedTime || 0));
-            }
+            if (sortBy === "name") list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "tr"));
+            else if (sortBy === "modified" && !isFolder) list.sort((a, b) => new Date(b.modifiedTime || 0) - new Date(a.modifiedTime || 0));
+            return list;
+        }
 
-            if (!list.length) {
-                this._contentEl.innerHTML = '<div class="state">Eşleşen story yok.</div>';
+        _storyLi(s) {
+            const textColor = this._textColor;
+            const titleColor = this._titleColor;
+            const hoverColor = this._hoverColor;
+            const li = document.createElement("li");
+            li.className = "s";
+            li.style.padding = this._rowPadding + "px 6px";
+            li.style.borderBottom = this._showBorders ? "1px solid #eee" : "none";
+
+            const a = document.createElement("a");
+            let href = s.openURL || "";
+            if (href && !/^https?:\/\//i.test(href)) {
+                href = this._origin + (href.charAt(0) === "/" ? "" : "/") + href;
+            }
+            a.textContent = s.name || s.objectId || s.resourceId || "(adsız)";
+            a.href = href;
+            if (this._openInNewTab) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+            a.style.color = textColor;
+            a.style.fontSize = this._fontSize + "px";
+            a.style.fontWeight = this._fontWeight;
+            a.style.textDecoration = this._underline ? "underline" : "none";
+            li.appendChild(a);
+            li.addEventListener("mouseenter", () => { li.style.background = hoverColor; a.style.color = titleColor; });
+            li.addEventListener("mouseleave", () => { li.style.background = ""; a.style.color = textColor; });
+
+            if (this._showMeta && (s.modifiedBy || s.modifiedTime)) {
+                const meta = document.createElement("div");
+                meta.className = "meta";
+                const when = s.modifiedTime ? new Date(s.modifiedTime).toLocaleString() : "";
+                meta.textContent = (s.modifiedBy ? s.modifiedBy : "") + (when ? " · " + when : "");
+                li.appendChild(meta);
+            }
+            return li;
+        }
+
+        _storyUl(list) {
+            const ul = document.createElement("ul");
+            list.forEach(s => ul.appendChild(this._storyLi(s)));
+            return ul;
+        }
+
+        _markFolder(li, on) {
+            li.classList.toggle("on", on);
+            li.style.background = on ? this._bg : "";
+            li.style.color = on ? this._titleColor : this._textColor;
+        }
+
+        _paintPane() {
+            const res = this._sub.get(this._active);
+            this._paneEl.innerHTML = "";
+            if (res === null || res === undefined) this._paneEl.innerHTML = '<div class="state">Yükleniyor…</div>';
+            else if (typeof res === "string") {
+                const d = document.createElement("div");
+                d.className = "error";
+                d.textContent = "Yüklenemedi:\n" + res;
+                this._paneEl.appendChild(d);
+            } else {
+                const list = this._prep(res);
+                if (!list.length) this._paneEl.innerHTML = '<div class="state">' + (res.length ? "Eşleşen story yok." : "Bu klasörde story yok.") + "</div>";
+                else this._paneEl.appendChild(this._storyUl(list));
+            }
+        }
+
+        // veriyi tekrar cekmeden mevcut listeyi cizer (format/arama/siralama)
+        paint() {
+            this._paneEl = null;
+            if (!this._stories.length && !this._folders.length) {
+                this._contentEl.innerHTML = '<div class="state">Bu klasörde story bulunamadı.</div>';
+                return;
+            }
+            const stories = this._prep(this._stories);
+            this._contentEl.innerHTML = "";
+
+            // alt klasör yoksa düz liste
+            if (!this._folders.length) {
+                if (!stories.length) this._contentEl.innerHTML = '<div class="state">Eşleşen story yok.</div>';
+                else this._contentEl.appendChild(this._storyUl(stories));
                 return;
             }
 
-            const fontSize = this._fontSize;
-            const textColor = this._textColor;
-            const fontWeight = this._fontWeight;
-            const underline = this._underline;
-            const showBorders = this._showBorders;
-            const rowPad = this._rowPadding;
-            const showMeta = this._showMeta;
-            const hoverColor = this._hoverColor;
-            const newTab = this._openInNewTab;
-            const origin = this._origin;
-            const titleColor = this._titleColor;
-
-            const ul = document.createElement("ul");
-            list.forEach(s => {
+            // alt klasör varsa: solda klasörler, sağda seçili klasörün story'leri
+            const cols = document.createElement("div");
+            cols.className = "cols";
+            const left = document.createElement("ul");
+            left.className = "folders";
+            this._folderEls = new Map();
+            this._prep(this._folders, true).forEach(f => {
                 const li = document.createElement("li");
-                li.style.padding = rowPad + "px 6px";
-                li.style.borderBottom = showBorders ? "1px solid #eee" : "none";
-
-                const a = document.createElement("a");
-                let href = s.openURL || "";
-                if (href && !/^https?:\/\//i.test(href)) {
-                    href = origin + (href.charAt(0) === "/" ? "" : "/") + href;
-                }
-                a.textContent = s.name || s.objectId || s.resourceId || "(adsız)";
-                a.href = href;
-                if (newTab) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
-                a.style.color = textColor;
-                a.style.fontSize = fontSize + "px";
-                a.style.fontWeight = fontWeight;
-                a.style.textDecoration = underline ? "underline" : "none";
-                li.appendChild(a);
-                li.addEventListener("mouseenter", () => { li.style.background = hoverColor; a.style.color = titleColor; });
-                li.addEventListener("mouseleave", () => { li.style.background = ""; a.style.color = textColor; });
-
-                if (showMeta && (s.modifiedBy || s.modifiedTime)) {
-                    const meta = document.createElement("div");
-                    meta.className = "meta";
-                    const when = s.modifiedTime ? new Date(s.modifiedTime).toLocaleString() : "";
-                    meta.textContent = (s.modifiedBy ? s.modifiedBy : "") + (when ? " · " + when : "");
-                    li.appendChild(meta);
-                }
-                ul.appendChild(li);
+                li.className = "f";
+                li.style.fontSize = this._fontSize + "px";
+                const name = document.createElement("span");
+                name.textContent = f.name || "(adsız)";
+                const arr = document.createElement("span");
+                arr.className = "arr";
+                arr.textContent = "▶";
+                li.appendChild(name);
+                li.appendChild(arr);
+                this._markFolder(li, f.resourceId === this._active);
+                li.addEventListener("mouseenter", () => this._open(f.resourceId));
+                li.addEventListener("click", () => this._open(f.resourceId));
+                this._folderEls.set(f.resourceId, li);
+                left.appendChild(li);
             });
-
-            this._contentEl.innerHTML = "";
-            this._contentEl.appendChild(ul);
+            // ana klasördeki story'ler klasörlerin altında
+            stories.forEach(s => left.appendChild(this._storyLi(s)));
+            this._paneEl = document.createElement("div");
+            this._paneEl.className = "pane";
+            cols.appendChild(left);
+            cols.appendChild(this._paneEl);
+            this._contentEl.appendChild(cols);
+            this._paintPane();
         }
     }
 
