@@ -493,7 +493,7 @@
         _master(d, sel) {
             const key = `${this._pid}|${d}|${sel}`;
             if (!this._mem.has(key)) {
-                const pr = this._get(`${d}Master`, { $select: sel }, true);
+                const pr = this._get(`${d}Master`, { $select: sel }, true).then(rows => d === "Date" ? rows.filter(r => r.DATE).map(r => Object.assign({ ID: r.DATE }, r)) : rows);
                 this._mem.set(key, pr);
                 pr.catch(() => this._mem.delete(key));
             }
@@ -534,7 +534,7 @@
                     if (!preAttrs.has(d.base)) preAttrs.set(d.base, new Set());
                     preAttrs.get(d.base).add(d.attr);
                 });
-                const selOf = (d) => ["ID", "Description"].concat(Array.from(preAttrs.get(d) || [])).join(",");
+                const selOf = (d) => (d === "Date" ? ["DATE"] : ["ID", "Description"]).concat(Array.from(preAttrs.get(d) || [])).join(",");
                 Array.from(new Set(preItems.map(d => d.base))).filter(d => !NO_MASTER.has(d) || preAttrs.has(d)).forEach(d => this._master(d, selOf(d)).catch(() => {}));
                 const verP = this._persist("ver", () => this._get("VersionMaster", {}, true).then(rows => rows.map(r => ({ ID: r.ID, BUD_START: r.BUD_START || "", BUD_END: r.BUD_END || "" }))));
                 verP.catch(() => {});

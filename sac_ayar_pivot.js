@@ -592,7 +592,8 @@
                 const masterDims = dims.filter(d => !NO_MASTER.has(d) || attrs.has(d));
                 const [, masters, rowRecs, colRecs, freshDates] = await Promise.all([
                     loadScript(TABULATOR_JS),
-                    Promise.all(masterDims.map(d => this._get(`${d}Master`, { $select: ["ID", "Description"].concat(Array.from(attrs.get(d) || [])).join(",") })
+                    Promise.all(masterDims.map(d => this._get(`${d}Master`, { $select: (d === "Date" ? ["DATE"] : ["ID", "Description"]).concat(Array.from(attrs.get(d) || [])).join(",") })
+                        .then(rows => d === "Date" ? rows.filter(r => r.DATE).map(r => Object.assign({ ID: r.DATE }, r)) : rows)
                         .catch(e => { if (attrs.has(d)) throw new Error(`${d} özellikleri okunamadı (${Array.from(attrs.get(d)).join(", ")}): ${errText(e)}`); return []; }))),
                     this._get("FactDataAggregation", { $select: rowSel, $filter: filter }),
                     this._get("FactDataAggregation", { $select: colSel, $filter: filter }),
