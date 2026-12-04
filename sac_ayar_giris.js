@@ -639,7 +639,7 @@
                 });
 
                 const inData = (d) => Array.from(new Set(recs.map(r => r[d]).filter(v => v !== undefined && v !== null))).sort(cmpCode);
-                const colLists = p.cols.map(d => (p.filters.get(d.id) || (d.id === "Date" && dateList) || inData(d.id)).filter(ok(d.id)));
+                const colLists = p.cols.map(d => (p.filters.get(d.id) || (d.id === "Date" && dateList) || (allowed.has(d.id) ? Array.from(allowed.get(d.id)).sort(cmpCode) : inData(d.id))).filter(ok(d.id)));
                 const emptyCol = p.cols.filter((d, i) => !colLists[i].length).map(d => d.id);
                 if (emptyCol.length) throw new Error(`Sütun değeri yok; filtre verin: ${emptyCol.join(", ")}`);
                 if (colLists.reduce((n, l) => n * l.length, 1) > CELL_MAX) throw new Error("Sütun sayısı çok fazla; filtreyi daraltın.");
