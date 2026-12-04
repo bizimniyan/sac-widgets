@@ -494,7 +494,9 @@
         _master(d, sel) {
             const key = `${this._pid}|${d}|${sel}`;
             if (!this._mem.has(key)) {
-                const pr = this._get(`${d}Master`, { $select: sel }, true).then(rows => d === "Date" ? rows.filter(r => r.DATE).map(r => Object.assign({ ID: r.DATE }, r)) : rows);
+                // anaverisi olmayan boyutta üyeler veriden alınır
+                const pr = this._get(`${d}Master`, { $select: sel }, true).then(rows => d === "Date" ? rows.filter(r => r.DATE).map(r => Object.assign({ ID: r.DATE }, r)) : rows)
+                    .catch(e => { if (sel !== "ID,Description") throw e; return this._get("FactDataAggregation", { $select: d }, true).then(rows => rows.map(r => r[d]).filter(v => v !== undefined && v !== null && v !== "").map(v => ({ ID: String(v) }))); });
                 this._mem.set(key, pr);
                 pr.catch(() => this._mem.delete(key));
             }

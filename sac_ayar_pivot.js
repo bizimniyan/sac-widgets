@@ -16,7 +16,7 @@
     const loadGiris = () => girisP || (girisP = new Promise((resolve, reject) => {
         if (customElements.get("custom-sac-ayar-giris")) return resolve();
         const script = document.createElement("script");
-        script.src = BASE + "sac_ayar_giris.js?v=031";
+        script.src = BASE + "sac_ayar_giris.js?v=032";
         script.onload = resolve;
         script.onerror = () => { girisP = null; reject(new Error("Giriş bileşeni yüklenemedi")); };
         document.head.appendChild(script);
@@ -594,7 +594,7 @@
                     loadScript(TABULATOR_JS),
                     Promise.all(masterDims.map(d => this._get(`${d}Master`, { $select: (d === "Date" ? ["DATE"] : ["ID", "Description"]).concat(Array.from(attrs.get(d) || [])).join(",") })
                         .then(rows => d === "Date" ? rows.filter(r => r.DATE).map(r => Object.assign({ ID: r.DATE }, r)) : rows)
-                        .catch(e => { if (attrs.has(d)) throw new Error(`${d} özellikleri okunamadı (${Array.from(attrs.get(d)).join(", ")}): ${errText(e)}`); return []; }))),
+                        .catch(e => { if (attrs.has(d)) throw new Error(`${d} özellikleri okunamadı (${Array.from(attrs.get(d)).join(", ")}): ${errText(e)}`); return NO_MASTER.has(d) ? [] : this._get("FactDataAggregation", { $select: d }).then(rows => rows.map(r => r[d]).filter(v => v !== undefined && v !== null && v !== "").map(v => ({ ID: String(v) }))).catch(() => []); }))),
                     this._get("FactDataAggregation", { $select: rowSel, $filter: filter }),
                     this._get("FactDataAggregation", { $select: colSel, $filter: filter }),
                     hasDate && !fixedDates ? this._get("FactDataAggregation", { $select: "Date," + mIds.join(","), $filter: filter })
